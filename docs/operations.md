@@ -39,15 +39,20 @@ configuration is managed alongside the XMonad config by Home Manager. Use
 to `~/.config/hypr/monitors.conf`. Hyprland has a generic preferred-mode
 fallback, and workspace rules are not tied to connector names, so the same
 session works on the laptop panel alone, with the dock/projector, or with
-runtime headless outputs. Hyprland workspace IDs remain globally unique;
-`Super+Left/Right` cycles workspaces on the focused output, the number row
-selects local workspace slots, and `Super+N` creates a new workspace there.
-Waybar shows each output's own workspace list. `Super+W` / `Super+Shift+W`
+runtime headless outputs. Hyprland workspace IDs remain globally unique, but
+project workspaces have readable names. `Super+N` opens a searchable picker
+across outputs to switch projects or create one; `Super+Ctrl+N` moves the active
+window to the selected project. Waybar shows named workspaces on each output.
+`Super+Left/Right` cycles workspaces on the focused output, while
+`Super+Shift+Left/Right` moves the active window between local workspaces.
+`Super+W` / `Super+Shift+W`
 cycles output focus; Super+Ctrl+W moves the active window to the next output, with
 spatial `Super+Alt+Arrow` alternatives. Waybar is positioned at the bottom
 and runs as a user service ordered after PipeWire PulseAudio; systemd restarts
-it after a crash. The Hyprland profile mirrors the main XMonad shortcuts;
-`Super+Q` reloads Hyprland, `Super+Shift+Q` restarts Waybar, and
+it after a crash. Hyprland uses Dwindle tiling, so new tiled windows split the
+workspace; `Super+Space` changes the focused split orientation, and `Super+H/L`
+resizes the focused tiled window. The Hyprland profile mirrors the main XMonad
+shortcuts: `Super+Q` reloads Hyprland, `Super+Shift+Q` restarts Waybar, and
 `Super+Shift+C` closes a window.
 `Super+Backspace` toggles the terminal scratchpad, `Super+Shift+Y` toggles the
 ncmpcpp scratchpad, and `Super+Tab` opens Pyprland's expose overview.
@@ -95,6 +100,10 @@ The developer package set includes:
 - `nvd` for comparing NixOS generations.
 - `statix` and `deadnix` for Nix linting and unused-code checks.
 - `nix-index` for searching the package database for commands/files.
+- `opentofu` and `hcloud` for Hetzner infrastructure management.
+- `sops` and `age` for encrypted secrets.
+- `nixos-anywhere` for remote NixOS installation; verify the exact server and
+  target disk before using it because installation can repartition or erase it.
 
 `nix fmt` uses the formatter pinned by the flake. `nix flake check` checks the
 flake outputs; the dry-run build explicitly evaluates the NixOS system output
@@ -136,7 +145,11 @@ sudo tailscale status
 systemctl status sshd tailscaled
 ```
 
-SSH is key-only on port `2222`. Sunshine is intended to be accessed through
+SSH is key-only on port `2222`. Interactive `ssh` commands in the managed Zsh
+shell use `kitty +kitten ssh`, which makes Kitty's `xterm-kitty` terminfo entry
+available on the remote account when needed. For SSH commands launched outside
+that shell alias, run `kitty +kitten ssh user@host` or install the Kitty
+terminfo entry on the remote host. Sunshine is intended to be accessed through
 the tailnet; configure its credentials and pair Moonlight clients through its
 web UI after Tailscale is connected. Its streaming ports are allowed only on
 `tailscale0`. The firewall also allows inbound TCP port `45013` for SimpleX.

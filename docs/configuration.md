@@ -36,7 +36,7 @@ hardware file and the feature modules below.
 | `hyprland.nix` | Enables the optional Hyprland Wayland session and Xwayland; the user session configuration is managed from Home Manager. |
 | `nvidia.nix` | Quadro P2000 driver and Intel/NVIDIA PRIME configuration, including reverse PRIME for the HDMI output. |
 | `power.nix` | Intel microcode, zram, TLP, Btrfs scrubbing, and Snapper root snapshots. |
-| `development.nix` | System-wide developer tools, including Nix workflow/lint tools, plus direnv. |
+| `development.nix` | System-wide developer tools, Nix workflow/lint tools, Hetzner/OpenTofu and SOPS/age tooling, plus direnv. |
 | `emacs.nix` | Doom Emacs dependencies, language servers, formatters, and language tooling. |
 | `networking.nix` | NetworkManager, Tailscale, firewall rules, SSH, Bluetooth, and network diagnostics. |
 | `services.nix` | Printing, firmware updates, Sunshine, Validity fingerprint services, Syncthing, and ThinkPad fan control. |
@@ -51,18 +51,24 @@ modules in `home/xmonad.nix` and `home/hyprland.nix`. The integrated and
 standalone `tetra` configurations import both session modules, so both sets of
 configs and packages are active at once. NixOS controls which sessions are
 available to Ly through its system modules; XMonad and Hyprland are enabled on
-this host.
+this host. Pi's local resources are maintained under `dotfiles/pi/`; Home
+Manager also installs the pinned `pi-intercom` extension, its bundled skill,
+and CLI. Pi sessions use its automatically managed local broker for 1:1
+coordination.
 
 The Hyprland profile installs Waybar, Wofi, `nwg-displays`, and Wayland
-utilities, and links `dotfiles/hypr/hyprland.conf`. Waybar's configuration is
-in `dotfiles/waybar/config`; its bar is at the bottom of the screen. Pyprland
-provides IPC-based scratchpads and an expose overview; hyprsunset applies a
-local-time color-temperature schedule, and hyprpicker copies selected colors
+utilities, and links `dotfiles/hypr/hyprland.conf`, which uses the Dwindle
+tiling layout so new tiled windows split available workspace space. Waybar's
+configuration is in `dotfiles/waybar/config`; its bar is at the bottom of the
+screen. Pyprland provides IPC-based scratchpads and an expose overview;
+hyprsunset applies its local-time color-temperature schedule, and hyprpicker
+copies selected colors
 to the clipboard. Hyprland sources the mutable `~/.config/hypr/monitors.conf`
 created and updated by `nwg-displays`; a generic preferred-mode fallback
-supports additional physical or headless outputs. Workspace configuration is
-monitor-agnostic: IDs are allocated globally, while cycling, number-row slots,
-and Waybar are scoped to the focused/current output. `hypr-virtual-output`
+supports additional physical or headless outputs. Workspace IDs remain global,
+but named project workspaces are searchable across outputs with `Super+N`;
+cycling and Waybar remain scoped to the focused/current output.
+`hypr-virtual-output`
 creates and removes runtime headless outputs for the Quest 3/WayVR path. Breezy
 Desktop was researched but is not used: its desktop integration targets KDE
 Plasma/GNOME and supported XR glasses, and its maintainer has said Quest 3 is
