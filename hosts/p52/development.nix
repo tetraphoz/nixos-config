@@ -67,6 +67,13 @@
     statix
     deadnix
 
+    # Hetzner/NixOS infrastructure administration
+    opentofu
+    hcloud
+    nixos-anywhere
+    sops
+    age
+
     jdk17
     kotlin
     android-studio
