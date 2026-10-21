@@ -39,6 +39,44 @@ let
     map (name: piPromptDir + "/${name}") (builtins.filter isPrompt (builtins.attrNames entries));
 
   piSubagentExample = "${pkgs.pi-coding-agent}/lib/node_modules/@earendil-works/pi-coding-agent/examples/extensions/subagent";
+
+  # Keep pi-intercom and its broker runtime reproducible instead of installing
+  # the npm package into Pi's mutable package store. Its only runtime dependency
+  # is tsx; the broker locates this Nix-provided loader beside the extension.
+  piIntercom = pkgs.stdenvNoCC.mkDerivation {
+    pname = "pi-intercom";
+    version = "0.17.1";
+
+    src = pkgs.fetchurl {
+      url = "https://registry.npmjs.org/pi-intercom/-/pi-intercom-0.17.1.tgz";
+      hash = "sha256-aPYxJ6+XXAo2EFrOsLTwZWQNuPp//lTCFk+Al1hIS58=";
+    };
+
+    nativeBuildInputs = [
+      pkgs.gnutar
+      pkgs.makeWrapper
+    ];
+
+    dontUnpack = true;
+
+    installPhase = ''
+      packageDir="$out/lib/node_modules/pi-intercom"
+      mkdir -p "$packageDir/node_modules" "$out/bin"
+      tar -xzf "$src" -C "$packageDir" --strip-components=1
+      ln -s ${pkgs.tsx}/lib/tsx "$packageDir/node_modules/tsx"
+      makeWrapper ${pkgs.nodejs}/bin/node "$out/bin/pi-intercom" \
+        --add-flags "${pkgs.tsx}/lib/tsx/dist/cli.mjs" \
+        --add-flags "$packageDir/cli.ts"
+    '';
+
+    meta = {
+      description = "Local session-to-session communication for Pi";
+      homepage = "https://github.com/nicobailon/pi-intercom";
+      license = pkgs.lib.licenses.mit;
+      platforms = pkgs.lib.platforms.linux;
+      mainProgram = "pi-intercom";
+    };
+  };
 in
 {
   home.username = "tetra";
@@ -95,6 +133,7 @@ in
     jq
     yq
     btop
+    piIntercom
 
     # Shared notifications
 
@@ -219,6 +258,7 @@ in
       ns = "sudo nixos-rebuild switch --flake /etc/nixos#p52";
       nst = "sudo nixos-rebuild test --flake /etc/nixos#p52";
       nfu = "cd /etc/nixos && sudo nix flake update";
+      ssh = "kitty +kitten ssh";
 
       ".." = "cd ..";
       ll = "ls -lah";
@@ -247,12 +287,24 @@ in
   # merges these defaults into settings.json at launch.
   programs.pi.coding-agent = {
     enable = true;
+    rules = ''
+      <pi-intercom>
+      Coordinate with other local pi sessions on related codebases. Use `/skill:pi-intercom` for patterns.
+
+      **When:** Same codebase (parallel work), reference codebase (consulting patterns), related repos (shared libraries).
+      **Not when:** Unrelated codebases, trivial questions, or when you can proceed independently.
+      **Principle:** Prefer `send` for notifications; use `ask` only when blocked waiting for input.
+      </pi-intercom>
+    '';
     settings = {
       defaultProvider = "openai";
       defaultModel = "gpt-6-luna";
     };
-    extensions = piLocalExtensions;
-    skills = [ ../dotfiles/pi/skills ];
+    extensions = piLocalExtensions ++ [ "${piIntercom}/lib/node_modules/pi-intercom/index.ts" ];
+    skills = [
+      ../dotfiles/pi/skills
+      "${piIntercom}/lib/node_modules/pi-intercom/skills"
+    ];
     promptTemplates = piLocalPromptTemplates;
   };
 

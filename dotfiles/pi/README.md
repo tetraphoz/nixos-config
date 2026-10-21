@@ -22,6 +22,14 @@ An agent profile with an explicit `tools:` allowlist must include `subagent` if
 it should delegate recursively. Use that capability deliberately: recursive
 or parallel delegation can multiply model usage quickly.
 
+Home Manager also installs the pinned `pi-intercom` 0.17.1 npm release as a
+Pi extension, includes its bundled `pi-intercom` skill, and exposes the
+`pi-intercom` CLI. The Nix package provides its `tsx` runtime dependency, so no
+mutable `pi install` step is needed. Each Pi session starts or reconnects to the
+local broker automatically; its writable runtime state and configuration stay
+under `~/.pi/agent/intercom`. Global Pi rules explain when to coordinate with
+other sessions and prefer non-blocking `send` unless an answer is needed.
+
 To add a skill, create a directory containing `SKILL.md`. To add an extension,
 put a `.ts` file here or create a subdirectory with an `index.ts`. Add extra
 prompt templates as direct `.md` files in `prompts/`. Avoid duplicating
