@@ -28,13 +28,12 @@ It’s set up for a desktop-focused workflow using *Doom Emacs* and *XMonad*, wi
 │   │   ├── hyprsunset.conf
 │   │   ├── pyprland.toml
 │   │   ├── random-wallpaper
-│   │   ├── scratchpad
 │   │   ├── screenshot
 │   │   ├── toggle-border
 │   │   ├── virtual-output
-│   │   └── window-picker
+│   │   ├── window-picker
+│   │   └── workspace
 │   ├── kitty
-│   ├── mpd
 │   ├── mpv
 │   ├── ncmpcpp
 │   ├── picom

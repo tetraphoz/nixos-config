@@ -1,18 +1,15 @@
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 
 {
   # Hostname
   networking.hostName = "tetraphz";
-
 
   # Network management
   networking.networkmanager = {
     enable = true;
   };
 
-  # Tailscale provides private remote access to the host.  Authenticate the
-  # node once after switching with `sudo tailscale up`; no auth key is kept in
-  # this repository.
+  # Authenticate once with `sudo tailscale up`; keep auth keys out of Nix.
   services.tailscale = {
     enable = true;
     openFirewall = true;
@@ -21,25 +18,17 @@
   # Manage Thunderbolt authorization for docks and other peripherals.
   services.hardware.bolt.enable = true;
 
-
   # Enable wireless firmware
   hardware.enableRedistributableFirmware = true;
-
-
 
   # Enable firewall
   networking.firewall = {
     enable = true;
 
-    # SSH is key-only below. Use a non-standard port to reduce automated
-    # scanning while keeping every other inbound service closed by default.
+    # SSH is key-only; Sunshine is restricted to Tailscale below.
     allowedTCPPorts = [
       2222
       45013 # SimpleX
-      # 8096 # Jellyfin
-    ];
-
-    allowedUDPPorts = [
     ];
 
     # Sunshine's Moonlight/web UI ports must be reachable through the tailnet,
@@ -61,7 +50,6 @@
     };
   };
 
-
   # SSH access
   services.openssh = {
     enable = true;
@@ -74,14 +62,12 @@
     };
   };
 
-
   # Bluetooth
   hardware.bluetooth = {
     enable = true;
   };
 
   services.blueman.enable = true;
-
 
   # Networking utilities
   environment.systemPackages = with pkgs; [

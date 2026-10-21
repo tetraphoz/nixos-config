@@ -12,11 +12,9 @@ import XMonad.Util.Loggers
 
 -- Layouts
 import XMonad.Layout.Spacing
-import XMonad.Layout.Gaps
 import XMonad.Layout.LayoutCombinators
 import XMonad.Layout.ResizableTile
 import XMonad.Layout.TwoPane
-import XMonad.Layout.NoBorders
 import XMonad.Layout.Minimize
 import XMonad.Layout.SimplestFloat
 import XMonad.Layout.ThreeColumns
@@ -40,15 +38,11 @@ import XMonad.Hooks.StatusBar.PP
 import XMonad.Actions.CycleWS
 import XMonad.Actions.EasyMotion (selectWindow)
 import XMonad.Actions.NoBorders
-import XMonad.Actions.CopyWindow
 import XMonad.Actions.Minimize
 import XMonad.Actions.ToggleFullFloat
 
 
--- Xmobar needs one process per Xinerama screen.  dynamicEasySBs starts and
--- stops these processes as monitors are added or removed, while -x pins each
--- process to its corresponding screen.  ScreenId's Show instance includes
--- the constructor ("S 0"), so unwrap it before passing the number to xmobar.
+-- One Xmobar per screen; unwrap ScreenId because xmobar -x expects an integer.
 barSpawner :: ScreenId -> StatusBarConfig
 barSpawner (S screen) = statusBarProp
     ("xmobar -x " ++ show screen ++ " ~/.config/xmobar/xmobarrc")
@@ -189,7 +183,6 @@ myKeys =
 
       -- Rofi
     , ("M-d", spawn "rofi -modi run,drun,window -show drun")
-    -- , ("M-w", spawn "rofi -modi window -show window")
 
       -- Password manager
     , ("M-p", spawn "rofipass")
@@ -232,14 +225,6 @@ myKeys =
       -- Easy window selection
     , ("M-a",
         selectWindow def >>= (`whenJust` windows . W.focusWindow))
-
-    --   -- Copy window to all workspaces
-    -- , ("M-c",
-    --     windows copyToAll)
-
-    --   -- Remove window from all other workspaces
-    -- , ("M-S-C",
-    --     killAllOtherCopies)
 
       -- Float/unfloat focused window
     , ("M-C-t",

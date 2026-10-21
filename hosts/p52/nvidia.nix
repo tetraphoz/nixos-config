@@ -1,13 +1,11 @@
 { config, pkgs, ... }:
 
 {
-  
+
   # Provide the NVIDIA driver for Xorg and the Wayland/Xwayland graphics stack.
   services.xserver.videoDrivers = [
     "nvidia"
-  #  "modesetting"
   ];
-
 
   hardware.graphics = {
     enable = true;
@@ -36,7 +34,6 @@
     nvidiaBusId = "PCI:1:0:0";
   };
 
-
   hardware.nvidia = {
     # Enable modesetting (recommended for modern compositors and Xorg)
     modesetting.enable = true;
@@ -54,7 +51,6 @@
 
     package = config.boot.kernelPackages.nvidiaPackages.legacy_580;
   };
-
 
   environment.systemPackages = with pkgs; [
     nvidia-vaapi-driver

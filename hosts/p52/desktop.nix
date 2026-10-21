@@ -1,53 +1,7 @@
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 
-let
-  # Kitty ignores bitmap fonts and only accepts fonts that fontconfig marks as
-  # monospaced. Cozette's vector font has fixed-width glyphs, but its metadata
-  # does not advertise that fact, so make a Kitty-compatible copy at build
-  # time. The visual design remains Cozette.
-  pythonWithFontTools = pkgs.python3.withPackages (ps: [ ps.fonttools ]);
-  cozetteForKitty = pkgs.stdenvNoCC.mkDerivation {
-    pname = "cozette-vector-mono";
-    version = "1.30.0";
-    dontUnpack = true;
-
-    installPhase = ''
-      font="$out/share/fonts/opentype/CozetteVectorMono.otf"
-      mkdir -p "$(dirname "$font")"
-      cp ${pkgs.cozette}/share/fonts/opentype/CozetteVector.otf "$font"
-      chmod u+w "$font"
-
-      ${pythonWithFontTools}/bin/python - "$font" <<'PY'
-      from fontTools.ttLib import TTFont
-      import sys
-
-      path = sys.argv[1]
-      font = TTFont(path)
-      cmap = font.getBestCmap()
-      cell_width = font["hmtx"].metrics[cmap[ord("A")]][0]
-
-      # Kitty requires a monospace font. Cozette's regular glyphs already use
-      # this cell width; normalize uncommon/wide glyphs for terminal safety.
-      for glyph_name, (_, left_side_bearing) in font["hmtx"].metrics.items():
-          font["hmtx"].metrics[glyph_name] = (cell_width, left_side_bearing)
-
-      font["post"].isFixedPitch = 1
-      if "OS/2" in font:
-          font["OS/2"].panose.bProportion = 9
-
-      for record in font["name"].names:
-          if record.nameID in (1, 4, 6, 16, 17):
-              record.string = "CozetteVectorMono".encode(record.getEncoding())
-
-      font.save(path)
-      PY
-    '';
-  };
-in
 {
-  #
   # X11 / XMonad
-  #
   services.xserver = {
     enable = true;
 
@@ -158,13 +112,8 @@ in
     };
   };
 
-  #
   # Desktop applications, themes and utilities
-  #
-  # Install Thunar through its NixOS module so its plug-ins are placed in
-  # Thunar's actual plug-in search path.  Installing thunar and a plug-in as
-  # unrelated profile entries leaves the plug-in invisible to the file
-  # manager.
+  # The module wraps Thunar with the correct plug-in search path.
   programs.thunar = {
     enable = true;
     plugins = with pkgs; [
@@ -205,33 +154,22 @@ in
     imagemagick
     chafa
     ffmpegthumbnailer
-    pkgs."poppler-utils"
+    poppler-utils
     exiftool
 
     # X11 session utilities
     xsettingsd
     wmname
 
-    # Fonts
-    ibm-plex
-    gohufont
-    tamzen
-    fira-code
-    cozette
-
     # Secrets
     gnupg
     (pkgs.pass.withExtensions (exts: [ exts.pass-otp ]))
   ];
 
-  #
   # GTK application support
-  #
   programs.dconf.enable = true;
 
-  #
   # Screen sharing
-  #
   programs.obs-studio = {
     enable = true;
 
@@ -252,9 +190,7 @@ in
     ];
   };
 
-  #
   # GTK portals
-  #
   xdg.portal = {
     enable = true;
 
@@ -265,17 +201,13 @@ in
     config.common.default = "*";
   };
 
-  #
   # GPG / Pass / Security
-  #
   programs.gnupg.agent = {
     enable = true;
     pinentryPackage = pkgs.pinentry-gtk2;
     enableSSHSupport = true;
 
-    # Keep GPG passphrases cached for a day by default, up to one week
-    # maximum.  rofipass decrypts Pass entries with GPG (not SSH), so the
-    # non-SSH settings are required here as well.
+    # Cache both GPG and SSH passphrases for a day, up to one week.
     settings = {
       "default-cache-ttl" = 86400;
       "max-cache-ttl" = 604800;
@@ -286,9 +218,7 @@ in
 
   programs.slock.enable = true;
 
-  #
   # Fonts
-  #
   fonts = {
     packages = with pkgs; [
       ibm-plex
@@ -296,7 +226,6 @@ in
       tamzen
       fira-code
       cozette
-      cozetteForKitty
     ];
 
     fontconfig = {

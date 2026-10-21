@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 
 {
   programs.steam = {
@@ -19,8 +19,8 @@
 
   environment.systemPackages = with pkgs; [
     jdk21
-    prismlauncher      # Minecraft launcher
-    mesa-demos         # glxinfo
+    prismlauncher # Minecraft launcher
+    mesa-demos # glxinfo
     mangohud
     gamemode
     protontricks

@@ -1,8 +1,4 @@
-{
-  config,
-  pkgs,
-  ...
-}:
+{ pkgs, ... }:
 
 {
   imports = [
@@ -34,10 +30,8 @@
     ./vr.nix
   ];
 
-
   # System identity
   time.timeZone = "America/Monterrey";
-
 
   # Nix configuration
   nix.settings.experimental-features = [
@@ -54,7 +48,6 @@
     options = "--delete-older-than 30d";
   };
 
-
   # Boot
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = true;
@@ -62,10 +55,8 @@
   # Keep only recent generations
   boot.loader.systemd-boot.configurationLimit = 10;
 
-
   # Security
   security.apparmor.enable = true;
-
 
   # User
   users.users.tetra = {
@@ -76,25 +67,21 @@
       "networkmanager"
       "audio"
       "video"
-      "docker"
-      "libvirtd"
       "dialout"
     ];
 
     shell = pkgs.zsh;
   };
 
-
   programs.zsh.enable = true;
 
   # Allow proprietary packages
   nixpkgs.config.allowUnfree = true;
 
-
   # Deal with libraries
   programs.nix-ld = {
     enable = true;
-  
+
     libraries = with pkgs; [
       libX11
       libXext
@@ -102,7 +89,6 @@
       stdenv.cc.cc
     ];
   };
-
 
   # Useful base utilities
   environment.systemPackages = with pkgs; [
@@ -120,7 +106,6 @@
     lm_sensors
     smartmontools
   ];
-
 
   system.stateVersion = "26.05";
 }

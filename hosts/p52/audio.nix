@@ -1,4 +1,4 @@
-{ config, pkgs, ... }:
+{ pkgs, ... }:
 
 {
   security.rtkit.enable = true;
@@ -37,10 +37,6 @@
       item = "nice";
       value = "-20";
     }
-  ];
-
-  users.users.tetra.extraGroups = [
-    "audio"
   ];
 
   environment.systemPackages = with pkgs; [

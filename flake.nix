@@ -14,7 +14,6 @@
 
   outputs =
     {
-      self,
       nixpkgs,
       home-manager,
       pi,
@@ -25,13 +24,11 @@
       overlays = [
         pi.overlays.default
 
-        # The P52's 06cb:009a reader is a Validity sensor. It needs the
-        # protocol implemented by python-validity; libfprint's Synaptics
-        # driver supports different hardware despite the shared vendor name.
+        # REAPER update and the P52's Validity fingerprint stack.
         (final: prev: {
           # Use the upstream Linux x86_64 release until the pinned nixpkgs
           # branch catches up. Update the version, URL, and archive hash together.
-          reaper = prev.reaper.overrideAttrs (old: {
+          reaper = prev.reaper.overrideAttrs (_: {
             version = "7.80";
             src = final.fetchurl {
               url = "https://www.reaper.fm/files/7.x/reaper780_linux_x86_64.tar.xz";
@@ -39,9 +36,7 @@
             };
           });
 
-          # The DBus activation file still invokes /usr/lib/open-fprintd,
-          # which does not exist on NixOS. Point it at the executable in this
-          # package output so DBus activation works independently of the unit.
+          # D-Bus activation must use the store path, not /usr/lib.
           open-fprintd-p52 = prev.open-fprintd.overrideAttrs (old: {
             postInstall = (old.postInstall or "") + ''
               substituteInPlace $out/share/dbus-1/system-services/net.reactivated.Fprint.service \
@@ -75,9 +70,6 @@
               pyyaml
             ];
 
-            # The upstream package installs the DBus entry point as data rather
-            # than as a Python console script.  Wrap it so its interpreter can
-            # find both validitysensor and its Python dependencies on NixOS.
             postInstall = ''
               install -D -m 0644 etc/python-validity/dbus-service.yaml \
                 $out/etc/python-validity/dbus-service.yaml
@@ -96,6 +88,7 @@
             dontWrapGApps = true;
             makeWrapperArgs = [ "\${gappsWrapperArgs[@]}" ];
 
+            # Upstream installs the D-Bus entry point as data, so wrap it explicitly.
             postFixup = ''
               wrapPythonProgramsIn "$out/lib/python-validity" "$out ''${pythonPath[*]}"
             '';
@@ -155,7 +148,6 @@
       };
     in
     {
-      # Keep formatting available from the same pinned nixpkgs as the system.
       formatter.${system} = pkgs.nixfmt;
 
       nixosConfigurations.p52 = nixpkgs.lib.nixosSystem {
