@@ -3,12 +3,7 @@
 ;; ---------------------------------------------------------------------------
 ;; Secrets
 ;; ---------------------------------------------------------------------------
-;; API keys are pulled from auth-source instead of living here in plaintext.
-;; Add these two lines to ~/.authinfo.gpg (create/encrypt it if you don't
-;; have one yet):
-;;
-;; auth-source-pick-first-password will prompt gpg for your passphrase the
-;; first time it's needed each session, then cache it.
+;; Keep API keys in encrypted auth-source, not in this file.
 (defun my/auth-source-secret (host)
   "Look up the password for HOST via auth-source."
   (auth-source-pick-first-password :host host))
@@ -22,14 +17,9 @@
 (setq mouse-wheel-progressive-speed nil)
 (setq-default line-spacing 0.15)
 
-;; Keep the X11 mouse pointer visible over dark Emacs frames.  Emacs daemons
-;; do not have a graphical frame at startup, so apply this both now and when
-;; each GUI frame is created.
+;; Apply a visible pointer to both existing and daemon-created GUI frames.
 (defconst my/emacs-mouse-color "#f8f8f2")
 
-;; Set the frame parameter as well as calling set-mouse-color.  The frame
-;; parameter is important for frames created by an Emacs daemon and prevents
-;; the toolkit from falling back to its default black pointer.
 (add-to-list 'default-frame-alist
              `(mouse-color . ,my/emacs-mouse-color))
 
@@ -363,11 +353,7 @@ value passed only through `set-mouse-color`."
   (setq gptel-default-mode 'org-mode)
   (gptel-make-openai "ChatGPT"
     :key (lambda () (my/auth-source-secret "api.openai.com"))
-    :stream t)
-  ;; (gptel-make-gemini "Gemini"
-  ;;   :key (lambda () (my/auth-source-secret "generativelanguage.google.com"))
-  ;;   :stream t)
-  )
+    :stream t))
 
 (use-package! aidermacs
   :bind (("C-c a" . aidermacs-transient-menu))
@@ -389,24 +375,18 @@ value passed only through `set-mouse-color`."
 ;; ---------------------------------------------------------------------------
 ;; Programming / LSP / DAP
 ;; ---------------------------------------------------------------------------
-;; Doom is configured to use Eglot rather than lsp-mode.  Register the
-;; Nix-provided basedpyright executable explicitly; Eglot will not infer this
-;; replacement from the lsp-mode-specific `lsp-pyright' setting.
+;; Eglot needs an explicit mapping for Nix's basedpyright executable.
 (set-eglot-client! '(python-mode python-ts-mode)
                    '("basedpyright-langserver" "--stdio"))
 
 (after! dap-mode
   (setq dap-python-debugger 'debugpy))
 
-(use-package! emacs-pet
-  :defer t
-  :config
-  (add-hook 'python-base-mode-hook #'pet-mode))
+(use-package! pet
+  :hook (python-base-mode . pet-mode))
 
 (use-package! eglot-java
-  :defer t
-  :config
-  (add-hook 'java-mode-hook 'eglot-java-mode))
+  :hook ((java-mode java-ts-mode) . eglot-java-mode))
 
 (use-package! platformio-mode
   :defer t

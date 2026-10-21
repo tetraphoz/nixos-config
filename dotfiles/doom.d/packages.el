@@ -26,5 +26,5 @@
 (package! org-krita
   :recipe (:host github
            :repo "lepisma/org-krita"
-           :files ("resources" "resources" "*.el" "*.el")))
+           :files ("resources" "*.el")))
 
