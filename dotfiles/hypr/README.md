@@ -24,9 +24,10 @@ launch override leaves the shared Kitty configuration used by XMonad unchanged.
 | `window-picker` | Wofi window selector; `bring` moves the selection to the current workspace. |
 | `toggle-border` | Toggle the compositor border width. |
 
-Home Manager owns package installation and the generated Hyprpaper, Hypridle,
-and Hyprlock configs in `home/hyprland.nix`. It links Pyprland and Hyprsunset
-configs from this directory. Waybar's config is in `dotfiles/waybar/`; the
+Home Manager includes `hyprland.conf` with its session integration, imports
+the display environment, and starts `hyprland-session.target`. It also manages
+packages and Hyprpaper/Hypridle/Hyprlock configs in `home/hyprland.nix`, and
+links the Pyprland and Hyprsunset configs from this directory. Waybar's config is in `dotfiles/waybar/`; the
 shared palette is generated at `~/.cache/wal/` by Pywal.
 
 ## Components
@@ -34,7 +35,7 @@ shared palette is generated at `~/.cache/wal/` by Pywal.
 - **Waybar** is the bottom status bar. Its modules include workspaces, active
   window, clock, MPRIS, brightness, CPU/memory/temperature, network, audio,
   battery, and tray. A systemd user service starts it after PipeWire PulseAudio
-  and restarts it after crashes.
+  and restarts it after crashes. It stops when the Hyprland session ends.
 - **Wofi** is the Hyprland app launcher. Its `../wofi` config matches Rofi's
   font, dimensions, spacing, and pywal-selected colors; both follow the same
   wallpaper-generated palette.

@@ -30,12 +30,13 @@
   home.file.".xmonad/xmonad.hs".source = ../dotfiles/xmonad/xmonad.hs;
 
   home.activation.linkWalColors = config.lib.dag.entryAfter [ "writeBoundary" ] ''
-          mkdir -p "$HOME/.xmonad/lib"
-          if [ -f "$HOME/.cache/wal/Colors.hs" ]; then
-            ln -sfn "$HOME/.cache/wal/Colors.hs" \
-              "$HOME/.xmonad/lib/Colors.hs"
-          elif [ ! -e "$HOME/.xmonad/lib/Colors.hs" ]; then
-            cat > "$HOME/.xmonad/lib/Colors.hs" <<'EOF'
+    if [[ ! -v DRY_RUN ]]; then
+      mkdir -p "$HOME/.xmonad/lib"
+      if [ -f "$HOME/.cache/wal/Colors.hs" ]; then
+        ln -sfn "$HOME/.cache/wal/Colors.hs" \
+          "$HOME/.xmonad/lib/Colors.hs"
+      elif [ ! -e "$HOME/.xmonad/lib/Colors.hs" ]; then
+        cat > "$HOME/.xmonad/lib/Colors.hs" <<'EOF'
     module Colors where
 
     background = "#17081e"
@@ -52,7 +53,8 @@
     color8 = "#6272a4"
     color9 = "#ff6e6e"
     EOF
-          fi
+      fi
+    fi
   '';
 
   xdg.configFile."wal/templates".source = ../dotfiles/wal/templates;

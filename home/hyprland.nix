@@ -27,6 +27,7 @@
   systemd.user.services.waybar = {
     Unit = {
       Description = "Waybar status bar for Hyprland";
+      PartOf = [ "hyprland-session.target" ];
       Wants = [ "pipewire-pulse.service" ];
       After = [ "pipewire-pulse.service" ];
     };
@@ -35,9 +36,16 @@
       Restart = "on-failure";
       RestartSec = "2s";
     };
+    Install.WantedBy = [ "hyprland-session.target" ];
   };
 
-  xdg.configFile."hypr/hyprland.conf".source = ../dotfiles/hypr/hyprland.conf;
+  wayland.windowManager.hyprland = {
+    enable = true;
+    package = null; # Installed by NixOS.
+    portalPackage = null;
+    configType = "hyprlang";
+    extraConfig = builtins.readFile ../dotfiles/hypr/hyprland.conf;
+  };
   xdg.configFile."pypr/config.toml".source = ../dotfiles/hypr/pyprland.toml;
   xdg.configFile."hypr/hyprsunset.conf".source = ../dotfiles/hypr/hyprsunset.conf;
   xdg.configFile."wofi".source = ../dotfiles/wofi;
@@ -264,7 +272,7 @@
   # with the preferred mode on first activation; the GUI can then update it.
   home.activation.initializeHyprlandMonitors = config.lib.dag.entryAfter [ "writeBoundary" ] ''
     HYPR_MONITORS="$HOME/.config/hypr/monitors.conf"
-    if [ ! -e "$HYPR_MONITORS" ]; then
+    if [[ ! -v DRY_RUN && ! -e "$HYPR_MONITORS" ]]; then
       mkdir -p "$(dirname "$HYPR_MONITORS")"
       printf '%s\n' 'monitor = DP-3, 2560x1440@59.95, auto, 1.5' \
         > "$HYPR_MONITORS"

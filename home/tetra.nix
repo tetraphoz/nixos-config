@@ -257,7 +257,7 @@ in
     shellAliases = {
       ns = "sudo nixos-rebuild switch --flake /etc/nixos#p52";
       nst = "sudo nixos-rebuild test --flake /etc/nixos#p52";
-      nfu = "cd /etc/nixos && sudo nix flake update";
+      nfu = "cd /etc/nixos && nix flake update";
       ssh = "kitty +kitten ssh";
 
       ".." = "cd ..";
@@ -308,15 +308,11 @@ in
     promptTemplates = piLocalPromptTemplates;
   };
 
-  # Run the Doom-managed Emacs daemon as the user, so emacsclient can reach
-  # the same configuration and authentication agent as the desktop session.
   services.emacs = {
     enable = true;
     package = pkgs.emacs;
 
-    # Start the PGTK daemon with the graphical session so it inherits the
-    # display environment; a headless daemon from default.target cannot create
-    # graphical frames later through emacsclient.
+    # PGTK needs the graphical session's display environment for new frames.
     startWithUserSession = "graphical";
   };
 
@@ -350,8 +346,8 @@ in
     '';
   };
 
-  # Do not start MPD before the separate media filesystem is available.
-  systemd.user.services.mpd.Unit.RequiresMountsFor = [ "/media/music" ];
+  # User units cannot require PID 1's media.mount; skip MPD if it is absent.
+  systemd.user.services.mpd.Unit.ConditionPathIsMountPoint = "/media";
 
   # Keep the bundled subagent extension in Pi's conventional discovery path,
   # not only on the wrapper CLI. Spawned Pi subprocesses bypass that wrapper,
@@ -366,9 +362,7 @@ in
 
   xdg.configFile."kitty".source = ../dotfiles/kitty;
 
-  # Thunar's "Open Terminal Here" action reads this exo helper file and expects
-  # an executable name, not a desktop-file ID. exo passes Thunar's current
-  # directory to the selected terminal.
+  # Thunar's terminal helper expects an executable, not a desktop-file ID.
   xdg.configFile."xfce4/helpers.rc".text = ''
     TerminalEmulator=kitty
   '';
@@ -379,9 +373,7 @@ in
 
   xdg.configFile."ncmpcpp".source = ../dotfiles/ncmpcpp;
 
-  # Use dedicated desktop applications when opening files from Yazi.  Yazi's
-  # built-in image preview remains available in the preview pane, while Enter
-  # opens images in sxiv and audio files in a detached mpv window.
+  # Keep Yazi's built-in previews; open images/audio in desktop applications.
   xdg.configFile."yazi/yazi.toml".text = ''
     [opener]
     edit = [
@@ -430,33 +422,35 @@ in
   };
 
   home.activation.installRofipass = config.lib.dag.entryAfter [ "writeBoundary" ] ''
-    ROFIPASS_DIR="$HOME/.local/share/rofipass"
-    ROFIPASS_BIN="$HOME/.local/bin/rofipass"
+    if [[ ! -v DRY_RUN ]]; then
+      ROFIPASS_DIR="$HOME/.local/share/rofipass"
+      ROFIPASS_BIN="$HOME/.local/bin/rofipass"
 
-    if [ ! -d "$ROFIPASS_DIR/.git" ]; then
-      mkdir -p "$(dirname "$ROFIPASS_DIR")"
-      if ! ${pkgs.git}/bin/git clone \
-        https://codeberg.org/aocoronel/rofipass \
-        "$ROFIPASS_DIR"; then
-        echo "warning: rofipass could not be downloaded; continuing without it" >&2
+      if [ ! -d "$ROFIPASS_DIR/.git" ]; then
+        mkdir -p "$(dirname "$ROFIPASS_DIR")"
+        if ! ${pkgs.git}/bin/git clone \
+          https://codeberg.org/aocoronel/rofipass \
+          "$ROFIPASS_DIR"; then
+          echo "warning: rofipass could not be downloaded; continuing without it" >&2
+        fi
       fi
-    fi
 
-    if [ -f "$ROFIPASS_DIR/src/rofipass" ]; then
-      # Remove the fixed upstream width so the Rasi theme controls geometry,
-      # and match rofipass's markup colors to the desktop palette.
-      ${pkgs.gnused}/bin/sed -i \
-        -e 's/ -width 1000//g' \
-        -e 's/help_color="#7c5cff"/help_color="#FFB36B"/' \
-        -e 's/div_color="#334433"/div_color="#76616F"/' \
-        -e 's/label="#f067fc"/label="#FFE7C2"/' \
-        "$ROFIPASS_DIR/src/rofipass"
-    fi
+      if [ -f "$ROFIPASS_DIR/src/rofipass" ]; then
+        # Remove the fixed upstream width so the Rasi theme controls geometry,
+        # and match rofipass's markup colors to the desktop palette.
+        ${pkgs.gnused}/bin/sed -i \
+          -e 's/ -width 1000//g' \
+          -e 's/help_color="#7c5cff"/help_color="#FFB36B"/' \
+          -e 's/div_color="#334433"/div_color="#76616F"/' \
+          -e 's/label="#f067fc"/label="#FFE7C2"/' \
+          "$ROFIPASS_DIR/src/rofipass"
+      fi
 
-    if [ -x "$ROFIPASS_DIR/src/rofipass" ]; then
-      mkdir -p "$(dirname "$ROFIPASS_BIN")"
-      chmod 700 "$ROFIPASS_DIR/src/rofipass"
-      ln -sfn "$ROFIPASS_DIR/src/rofipass" "$ROFIPASS_BIN"
+      if [ -x "$ROFIPASS_DIR/src/rofipass" ]; then
+        mkdir -p "$(dirname "$ROFIPASS_BIN")"
+        chmod 700 "$ROFIPASS_DIR/src/rofipass"
+        ln -sfn "$ROFIPASS_DIR/src/rofipass" "$ROFIPASS_BIN"
+      fi
     fi
   '';
 

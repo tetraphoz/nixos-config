@@ -13,24 +13,29 @@ fi
 
 export XDG_SESSION_TYPE=x11
 
-# Lock when logind requests a lock or before suspend/lid sleep.
+# Reuse the login session bus; manual startx needs one before any daemons start.
+if [[ -z ${DBUS_SESSION_BUS_ADDRESS:-} ]]; then
+  if [[ -n ${XDG_RUNTIME_DIR:-} && -S $XDG_RUNTIME_DIR/bus ]]; then
+    export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus"
+  else
+    exec dbus-run-session -- bash "$0" "$@"
+  fi
+fi
+
+# xidlehook owns the idle timeout; xss-lock handles logind lock/suspend requests.
+xset s off
 xss-lock --transfer-sleep-lock -- slock &
 
 # Lock after 15 minutes of inactivity, except during fullscreen apps or audio playback.
 # PipeWire's PulseAudio compatibility layer lets xidlehook detect active audio.
-xidlehook --not-when-fullscreen --not-when-audio --timer 900 'slock' '' &
+xidlehook --not-when-fullscreen --not-when-audio --timer 900 'loginctl lock-session' '' &
 
 dunst -b &
-wmname LG3D  &
 
 xset r rate 200 60 &
 setxkbmap us altgr-intl &
 
-# The internal panel is on Intel, but the P52 HDMI connector is on the
-# Quadro.  Attach the NVIDIA output provider to the Intel X screen before
-# configuring outputs (Reverse PRIME / OutputSink).  Ly does not consume
-# services.xserver.displayManager.setupCommands, so this belongs in the user
-# X session rather than only in the NixOS NVIDIA module.
+# HDMI is wired to NVIDIA. Ly skips setupCommands, so attach Reverse PRIME here.
 xrandr --setprovideroutputsource NVIDIA-G0 modesetting 2>/dev/null || true
 xrandr --auto
 
@@ -51,4 +56,4 @@ redshift -l 25.686613:-100.316116 &
 
 "$HOME/.local/bin/polkit-agent" &
 
-exec dbus-run-session xmonad
+exec xmonad

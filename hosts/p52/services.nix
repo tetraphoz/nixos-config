@@ -8,26 +8,18 @@
   services.printing.enable = true;
   services.avahi.nssmdns4 = true;
 
-  # Run Sunshine as the logged-in user in the graphical session so it can
-  # capture the active desktop and use that session's audio devices.
   services.sunshine = {
     enable = true;
     # Sunshine ports are allowed only on tailscale0 in networking.nix.
     openFirewall = false;
 
-    # Allow Sunshine's preferred DRM/KMS capture path.  This is needed for
-    # reliable capture with the P52's NVIDIA/PRIME display setup.
+    # DRM/KMS capture needs this on the P52's NVIDIA/PRIME setup.
     capSysAdmin = true;
   };
 
-  # Fingerprint reader.  The P52's 06cb:009a device is one of the Validity
-  # sensors supported by python-validity.  It is not a normal libfprint device;
-  # open-fprintd provides the fprintd DBus API and python-validity supplies the
-  # sensor backend and firmware protocol.
+  # The 06cb:009a reader needs python-validity + open-fprintd, not libfprint.
   services.fprintd = {
-    # Do not start the stock fprintd/libfprint daemon.  Its Synaptics driver is
-    # not the driver required by this reader, but its PAM module and command
-    # line clients are still useful below.
+    # Keep the stock clients/PAM module, but not its daemon.
     enable = false;
     package = pkgs.fprintd;
   };
@@ -50,8 +42,7 @@
     thinkfan
   ];
 
-  # These units are defined explicitly because the units shipped by the
-  # upstream packages contain /usr paths, which do not exist in the Nix store.
+  # Replace upstream units that hardcode /usr paths.
   systemd.services.open-fprintd = {
     description = "Open FPrint Daemon";
     after = [ "dbus.service" ];
@@ -75,9 +66,7 @@
     };
   };
 
-  # The sensor needs to be reinitialized after suspend/resume.  These are the
-  # companion units shipped by open-fprintd, with their /usr paths replaced by
-  # the actual Nix store paths.
+  # Reinitialize the sensor across suspend/resume.
   systemd.services.open-fprintd-suspend = {
     description = "Reset fingerprint backend before suspend";
     before = [
@@ -122,8 +111,7 @@
   # module talks to open-fprintd through the same fprintd DBus API.
   security.pam.services = {
     login.fprintAuth = true;
-    # Keep Ly password-based until fingerprint enrollment and login have been
-    # verified. A failed/missing reader must not lock out the graphical login.
+    # An unenrolled or missing reader must not block graphical login.
     ly = {
       fprintAuth = false;
       unixAuth = true;
@@ -132,10 +120,7 @@
     "polkit-1".fprintAuth = true;
   };
 
-  # ThinkPad P52 fan control.  The P52 exposes two physical fans and its
-  # CPU/GPU temperatures through hwmon; thinkpad_acpi provides the single EC
-  # control for the fan pair.  Use hwmon names instead of hwmonN paths because
-  # the latter change with driver load order.
+  # Use stable hwmon names; thinkpad_acpi controls both P52 fans together.
   boot.kernelModules = [ "thinkpad_acpi" ];
 
   services.thinkfan = {
@@ -171,8 +156,6 @@
       }
     ];
 
-    # tpacpi is the P52's reliable fan-control interface; a single tpacpi
-    # control changes the EC-managed fan pair together.
     fans = [
       {
         type = "tpacpi";
@@ -180,9 +163,7 @@
       }
     ];
 
-    # Ramp aggressively and use the P52's dedicated full-speed mode once the
-    # machine is hot.  This must come after level 7: the EC exposes
-    # "full-speed" separately from levels 0-7.
+    # The EC's full-speed mode is separate from levels 0–7.
     levels = [
       [
         0
@@ -238,7 +219,7 @@
   };
 
   # Do not start Syncthing on the root filesystem if /media is not mounted.
-  systemd.services.syncthing.serviceConfig.RequiresMountsFor = [
+  systemd.services.syncthing.unitConfig.RequiresMountsFor = [
     "/media/syncthing"
     "/home/tetra"
   ];

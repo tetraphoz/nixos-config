@@ -57,13 +57,12 @@ and CLI. Pi sessions use its automatically managed local broker for 1:1
 coordination.
 
 The Hyprland profile installs Waybar, Wofi, `nwg-displays`, and Wayland
-utilities, and links `dotfiles/hypr/hyprland.conf`, which uses the Dwindle
+utilities, and includes `dotfiles/hypr/hyprland.conf`, which uses the Dwindle
 tiling layout so new tiled windows split available workspace space. Waybar's
 configuration is in `dotfiles/waybar/config`; its bar is at the bottom of the
 screen. Pyprland provides IPC-based scratchpads and an expose overview;
 hyprsunset applies its local-time color-temperature schedule, and hyprpicker
-copies selected colors
-to the clipboard. Hyprland sources the mutable `~/.config/hypr/monitors.conf`
+copies selected colors to the clipboard. Hyprland sources the mutable `~/.config/hypr/monitors.conf`
 created and updated by `nwg-displays`; a generic preferred-mode fallback
 supports additional physical or headless outputs. Workspace IDs remain global,
 but named project workspaces are searchable across outputs with `Super+N`;
@@ -73,8 +72,9 @@ creates and removes runtime headless outputs for the Quest 3/WayVR path. Breezy
 Desktop was researched but is not used: its desktop integration targets KDE
 Plasma/GNOME and supported XR glasses, and its maintainer has said Quest 3 is
 not currently supported. SwayOSD displays feedback for Hyprland's hardware
-volume, mic mute, and brightness bindings. Home Manager also launches a shared
-Polkit authentication agent in both graphical sessions. XMonad remains the
+volume, mic mute, and brightness bindings. Both sessions launch the shared Polkit authentication agent. Home Manager's
+Hyprland integration starts the graphical-session target after importing the
+display environment; Waybar is tied to the Hyprland session. XMonad remains the
 default login session. Application configurations are under `dotfiles/`.
 
 ## Hardware and storage notes
@@ -93,7 +93,7 @@ independent backup plan.
 Several services depend on `/media` being mounted:
 
 - Syncthing stores its data under `/media/syncthing`.
-- MPD reads `/media/music`.
+- MPD reads `/media/music`; its user service skips startup if `/media` is not mounted.
 - The audio-library setup service creates project, sample, plug-in, and preset
   directories under `/media/audio`.
 

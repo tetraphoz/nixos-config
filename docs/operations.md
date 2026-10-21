@@ -49,7 +49,8 @@ window to the selected project. Waybar shows named workspaces on each output.
 cycles output focus; Super+Ctrl+W moves the active window to the next output, with
 spatial `Super+Alt+Arrow` alternatives. Waybar is positioned at the bottom
 and runs as a user service ordered after PipeWire PulseAudio; systemd restarts
-it after a crash. Hyprland uses Dwindle tiling, so new tiled windows split the
+it after a crash and stops it with the Hyprland session. Home Manager imports
+the display environment before starting graphical services such as Emacs. Hyprland uses Dwindle tiling, so new tiled windows split the
 workspace; `Super+Space` changes the focused split orientation, and `Super+H/L`
 resizes the focused tiled window. The Hyprland profile mirrors the main XMonad
 shortcuts: `Super+Q` reloads Hyprland, `Super+Shift+Q` restarts Waybar, and
@@ -185,8 +186,10 @@ fallback.
 ### Media-dependent services
 
 If Syncthing, MPD, or the audio directory setup fails, first confirm `/media`
-is mounted. Syncthing and MPD have mount dependencies configured so they do
-not intentionally initialize their data on the root filesystem.
+is mounted. Syncthing and the audio setup require the system mount. MPD is a
+user service and cannot require the system manager's mount unit; it skips
+startup when `/media` is unmounted. After restoring the mount, start it with
+`systemctl --user start mpd`.
 
 ## Backups
 
