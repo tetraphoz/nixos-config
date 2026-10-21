@@ -38,7 +38,7 @@ hardware file and the feature modules below.
 | `power.nix` | Intel microcode, zram, TLP, Btrfs scrubbing, and Snapper root snapshots. |
 | `development.nix` | System-wide developer tools, Nix workflow/lint tools, Hetzner/OpenTofu and SOPS/age tooling, plus direnv. |
 | `emacs.nix` | Doom Emacs dependencies, language servers, formatters, and language tooling. |
-| `networking.nix` | NetworkManager, Tailscale, firewall rules, SSH, Bluetooth, and network diagnostics. |
+| `networking.nix` | NetworkManager, systemd-resolved, Tailscale, firewall rules, SSH, Bluetooth, and network diagnostics. |
 | `services.nix` | Printing, firmware updates, Sunshine, Validity fingerprint services, Syncthing, and ThinkPad fan control. |
 | `containers.nix` | Docker, Podman tools, libvirt, QEMU, and virt-manager. |
 | `audio.nix` | PipeWire, JACK/PulseAudio/ALSA compatibility, realtime limits, and audio controls. |
@@ -100,6 +100,14 @@ Several services depend on `/media` being mounted:
 The setup exposes user plug-ins from `/media/audio` alongside Nix-managed
 plug-ins. Home Manager sets the corresponding VST, VST3, CLAP, LV2, LADSPA,
 and DSSI search paths.
+
+## DNS
+
+`systemd-resolved` manages per-link DNS from NetworkManager and Tailscale.
+Enabling it also selects NetworkManager's resolved backend and disables
+openresolv. This avoids making all DNS depend on Tailscale remembering DHCP
+resolvers across AP changes, while retaining MagicDNS. No public DNS provider
+is forced; ordinary DNS comes from the connected network.
 
 ## Access and security behavior
 

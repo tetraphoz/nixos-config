@@ -9,6 +9,9 @@
     enable = true;
   };
 
+  # Keep DHCP DNS and Tailscale split DNS synchronized when roaming between APs.
+  services.resolved.enable = true;
+
   # Authenticate once with `sudo tailscale up`; keep auth keys out of Nix.
   services.tailscale = {
     enable = true;

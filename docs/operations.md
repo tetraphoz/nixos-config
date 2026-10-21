@@ -155,6 +155,27 @@ the tailnet; configure its credentials and pair Moonlight clients through its
 web UI after Tailscale is connected. Its streaming ports are allowed only on
 `tailscale0`. The firewall also allows inbound TCP port `45013` for SimpleX.
 
+### DNS after Wi-Fi roaming
+
+NetworkManager and Tailscale publish per-link DNS to systemd-resolved.
+Migrating from openresolv can restart networking services; apply locally, not
+over your only remote connection. After activation, verify that Tailscale uses
+resolved and publishes its DNS server and tailnet domain on `tailscale0`.
+
+Check the link resolvers and an actual lookup after changing APs:
+
+```bash
+resolvectl status && resolvectl query example.com && getent ahostsv4 example.com
+```
+
+`/etc/resolv.conf` should point to `/run/systemd/resolve/stub-resolv.conf`.
+Check `tailscale dns status` for MagicDNS configuration, then query a known
+peer's full MagicDNS name and short name. Without a tailnet-wide DNS override,
+ordinary queries should use Wi-Fi's DHCP DNS, not a Tailscale catch-all `~.`
+route. If resolution fails, compare a direct query to the current DHCP resolver with the system lookup
+before toggling Wi-Fi. The previous openresolv setup could leave Tailscale
+reporting `no upstream resolvers set, returning SERVFAIL` after a network change.
+
 ### Fingerprint reader
 
 The P52's `06cb:009a` Validity reader uses `open-fprintd` plus
