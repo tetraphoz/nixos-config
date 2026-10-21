@@ -221,7 +221,7 @@ in
 
     # Secrets
     gnupg
-    pass
+    (pkgs.pass.withExtensions (exts: [ exts.pass-otp ]))
   ];
 
   #

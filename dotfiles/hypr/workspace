@@ -2,25 +2,62 @@
 set -euo pipefail
 
 usage() {
-  printf 'Usage: hypr-workspace {new|move-new}\n' >&2
+  printf 'Usage: hypr-workspace {pick|move}\n' >&2
   exit 2
 }
 
 [[ $# -eq 1 ]] || usage
 action=$1
 case "$action" in
-  new|move-new) ;;
+  pick|move) ;;
   *) usage ;;
 esac
 
-# Workspace IDs are global in Hyprland. Allocate above the current maximum so
-# the new workspace appends to the local number-row order. A workspace created
-# by dispatch is attached to whichever monitor currently has focus.
+# Show named project workspaces and any existing numeric workspaces while
+# ignoring scratchpads. Names we create are deliberately shell/IPC-safe.
 workspaces=$(hyprctl workspaces -j)
-max_id=$(jq -r '[.[] | select(.id > 0) | .id] | max // 0' <<<"$workspaces")
-next_id=$((max_id + 1))
+choices=$(jq -r '
+  [ .[]
+    | select((.name // "") | startswith("special:") | not)
+    | {id, name, monitor, windows}
+    | . + {label: "\(.name)  [\(.monitor), \(.windows) windows]"}
+  ]
+  | sort_by(.name | ascii_downcase)
+  | .[].label
+' <<<"$workspaces")
 
-if [[ $action == move-new ]]; then
-  hyprctl dispatch movetoworkspace "$next_id"
+selection=$(
+  {
+    printf '%s\n' '+ New project…'
+    if [[ -n $choices ]]; then
+      printf '%s\n' "$choices"
+    fi
+  } | wofi --dmenu --prompt='Project workspace' || true
+)
+[[ -n $selection ]] || exit 0
+
+if [[ $selection == '+ New project…' ]]; then
+  project_name=$(printf '' | wofi --dmenu --prompt='New project name' || true)
+  [[ -n $project_name ]] || exit 0
+  if [[ ! $project_name =~ ^[A-Za-z_][A-Za-z0-9_.-]*$ ]]; then
+    printf 'Invalid project name. Use letters, digits, dot, underscore, and hyphen; start with a letter or underscore.\n' >&2
+    exit 2
+  fi
+  target="name:$project_name"
+else
+  target=$(jq -er --arg label "$selection" '
+    [ .[]
+      | select((.name // "") | startswith("special:") | not)
+      | select("\(.name)  [\(.monitor), \(.windows) windows]" == $label)
+    ][0] as $workspace
+    | if $workspace == null then error("selected workspace no longer exists")
+      elif ($workspace.id | tonumber) > 0 then ($workspace.id | tostring)
+      else "name:" + $workspace.name
+      end
+  ' <<<"$workspaces")
 fi
-hyprctl dispatch workspace "$next_id"
+
+if [[ $action == move ]]; then
+  hyprctl dispatch movetoworkspace "$target"
+fi
+hyprctl dispatch workspace "$target"

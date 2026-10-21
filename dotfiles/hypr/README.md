@@ -3,7 +3,12 @@
 This is the optional Wayland session for the P52. XMonad/Xmobar remains the
 Ly default; the shared Home Manager profile installs both environments. The
 Hyprland setup is focused on the same keyboard-driven workflow, with native
-Wayland support for WiVRn/WayVR.
+Wayland support for WiVRn/WayVR. It uses Hyprland's Dwindle layout so new
+tiled windows split the available workspace instead of following a
+master/stack layout. `Super+Return` launches Kitty with
+`-o remember_window_size=no` so it does not restore a cached maximized state.
+Kitty's `--start-as=normal` alone does not disable that restoration. This
+launch override leaves the shared Kitty configuration used by XMonad unchanged.
 
 ## Configuration map
 
@@ -14,7 +19,7 @@ Wayland support for WiVRn/WayVR.
 | `hyprsunset.conf` | Evening color-temperature schedule. |
 | `random-wallpaper` | Select a wallpaper from `/media/img/wallpapers`, set it through Hyprpaper IPC, and refresh the shared Pywal palette. |
 | `screenshot` | Region screenshots and OCR-to-clipboard. |
-| `workspace` | Allocates globally unique workspace IDs on the currently focused output. |
+| `workspace` | Search, create, and move to project-named workspaces with Wofi. |
 | `virtual-output` | Lists, creates, configures, and removes runtime headless outputs for XR screens. |
 | `window-picker` | Wofi window selector; `bring` moves the selection to the current workspace. |
 | `toggle-border` | Toggle the compositor border width. |
@@ -57,15 +62,21 @@ fallback for any output not listed, including headless XR outputs. This lets
 the laptop run with only `eDP-1`, dock to a projector or `DP-3`, or add several
 virtual outputs without workspace rules tied to specific connector names.
 
-Hyprland workspace IDs are global and unique, but workspace navigation is
-scoped to the focused output. `Super+Left/Right` cycles that output's existing
-workspaces; the number row selects a local workspace slot; Waybar only shows
-workspaces belonging to its own output. Waybar labels are the globally unique
-workspace IDs, while number-row shortcuts are local ordinals (the second
-workspace on one output may have a different ID than the second on another).
-`Super+N` creates the next global ID on the focused output, and `Super+Ctrl+N`
-moves the active window to a new workspace. Empty inactive workspaces are not pinned forever; keep a window on a
-desktop to retain it. Use `Super+W` / `Super+Shift+W` to cycle output focus,
+Hyprland workspace IDs are global and unique. Project workspaces use readable
+names instead of requiring you to remember those IDs. `Super+N` opens a
+searchable Wofi picker listing workspaces across all outputs; choose an existing
+project or create one. `Super+Ctrl+N` uses the picker too, moving the active
+window to the chosen project. New names must start with a letter or underscore
+and may contain letters, digits, dots, underscores, and hyphens. Waybar shows
+workspace names on its own output.
+`Super+1` through `Super+9`, and `Super+0` for the tenth, select the corresponding
+existing workspace on the focused output. These are local ordinals, not fixed
+workspace IDs or names, so their targets can shift as workspaces come and go.
+Three-finger horizontal touchpad swipes also cycle workspaces on the focused
+output. `Super+Left/Right` does the same with the keyboard, and
+`Super+Shift+Left/Right` moves the active window between its local workspaces.
+Empty inactive workspaces are not pinned forever, keeping the list tidy after
+projects are closed. Use `Super+W` / `Super+Shift+W` to cycle output focus,
 `Super+Ctrl+W` to move the active window to the next output, or `Super+Alt` plus
 a direction for spatial focus/move actions. These bindings work with any
 number and arrangement of physical or headless outputs.
@@ -114,11 +125,13 @@ bindings; the config is authoritative.
 | Super+Q / Super+Shift+Q                   | Reload Hyprland / restart Waybar                                                   |
 | Super+Shift+C                             | Close active window                                                               |
 | Super+J/K                                 | Focus down/up                                                                     |
-| Super+H/L                                 | Adjust master area width                                                          |
+| Super+H/L                                 | Resize the focused tiled window                                                   |
+| Super+Space                               | Toggle the focused window's Dwindle split orientation                             |
 | Super+Shift+J/K                           | Swap window down/up                                                               |
-| Super+1…9,0 / Super+Shift+1…9,0           | Switch to / move window to the Nth workspace on the focused output                |
+| Super+1…9,0                                | Switch to the Nth existing workspace on the focused output                        |
+| Three-finger horizontal swipe             | Cycle workspaces on the focused output                                            |
+| Super+N / Super+Ctrl+N                    | Pick or create a project workspace / move the active window to one                |
 | Super+Left/Right / Super+Shift+Left/Right | Cycle workspaces on this output / move window to previous or next local workspace |
-| Super+N / Super+Ctrl+N                    | Create a workspace here / move active window to a newly created workspace         |
 | Super+W / Super+Shift+W                   | Focus next / previous output in Hyprland's output order                           |
 | Super+Ctrl+W / Super+Ctrl+Shift+W         | Move active window to next / previous output and follow it                        |
 | Super+Alt+Arrow / Super+Alt+Shift+Arrow   | Focus / move window to the output in that direction                               |
