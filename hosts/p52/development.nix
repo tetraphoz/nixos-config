@@ -60,8 +60,10 @@
     pre-commit
 
     # Nix workflow and linting
-    nh
     nix-output-monitor
+    nix-tree
+    nix-inspect
+    nurl
     nvd
     nix-index
     statix
@@ -101,7 +103,17 @@
     ccls
   ];
 
-  programs.direnv.enable = true;
-  programs.direnv.nix-direnv.enable = true;
+  programs = {
+    nh = {
+      enable = true;
+      flake = "/etc/nixos";
+      # Keep the existing NixOS GC policy; no competing nh cleanup timer.
+      clean.enable = false;
+    };
+    direnv = {
+      enable = true;
+      nix-direnv.enable = true;
+    };
+  };
 
 }

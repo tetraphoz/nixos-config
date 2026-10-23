@@ -36,7 +36,7 @@ hardware file and the feature modules below.
 | `hyprland.nix` | Enables the optional Hyprland Wayland session and Xwayland; the user session configuration is managed from Home Manager. |
 | `nvidia.nix` | Quadro P2000 driver and Intel/NVIDIA PRIME configuration, including reverse PRIME for the HDMI output. |
 | `power.nix` | Intel microcode, zram, TLP (performance on AC), turbostat diagnostics, Btrfs scrubbing, and Snapper root snapshots. |
-| `development.nix` | System-wide developer tools, Nix workflow/lint tools, Hetzner/OpenTofu and SOPS/age tooling, plus direnv. |
+| `development.nix` | System-wide developer tools, Nix workflow/lint/inspection tools, nh defaults, Hetzner/OpenTofu and SOPS/age tooling, plus direnv. |
 | `emacs.nix` | Doom Emacs dependencies, language servers, formatters, and language tooling. |
 | `networking.nix` | NetworkManager, systemd-resolved, Tailscale, firewall rules, SSH, Bluetooth, and network diagnostics. |
 | `services.nix` | Printing, firmware updates, Sunshine, Validity fingerprint services, Syncthing, and ThinkPad fan control. |
@@ -110,6 +110,7 @@ starting and rate-limits failed starts; this prevents a competing fallback
 daemon from causing an unlimited Doom startup loop. Existing editors are never
 terminated by the guard. See [the thermal investigation](performance-tuning.md)
 for the observed CPU load, unchanged AC performance policy, and tuning limits.
+See [Nix tools](nix-tools.md) for the Awesome Nix shortlist and new tooling.
 The flake's `desktop-helpers` check validates layout/help helpers with mocked
 IPC and checks keybinding collisions; it does not reload the desktop.
 

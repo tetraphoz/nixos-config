@@ -153,6 +153,10 @@ This covers NVIDIA monitoring; it does not grant privileged Intel GPU access.
 
 ## Inspection and performance investigations
 
+[The Nix tools guide](nix-tools.md) covers the new nix-tree, nix-inspect, nurl,
+and default-flake nh integration. Use `nh os build -H p52` for a build-only
+workflow; it is not an activation.
+
 [The P52 performance guide](performance-tuning.md) records the fan/CPU findings,
 Emacs duplicate-server restart-loop safeguards, and a measured approach to
 `throttled`, CPU undervolting, and minimal Quadro/Quest 3 VR. AC remains on
