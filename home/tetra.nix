@@ -126,13 +126,10 @@ in
     kitty
     procps # provides pkill
     tmux
-    zoxide
-    fzf
     ripgrep
     fd
     jq
     yq
-    btop
     piIntercom
 
     # Shared notifications
@@ -149,7 +146,6 @@ in
     # Thunar is installed by programs.thunar in desktop.nix so its archive
     # and volume-management plug-ins are included in the same derivation.
     ranger
-    yazi
     sxiv
 
     # Editors
@@ -269,6 +265,21 @@ in
     };
   };
 
+  programs.btop = {
+    enable = true;
+    # GPU collection is already compiled in, but NVIDIA's NVML library needs
+    # /run/opengl-driver/lib in RUNPATH. Scope this to btop, not all packages.
+    package = pkgs.btop.override { cudaSupport = true; };
+    # Leave settings unmanaged so in-app preferences remain writable.
+  };
+
+  programs.yazi = {
+    enable = true;
+    enableZshIntegration = true;
+    # Quit with q to keep the selected directory in the calling shell.
+    shellWrapperName = "y";
+  };
+
   programs.zoxide = {
     enable = true;
     enableZshIntegration = true;
@@ -277,6 +288,14 @@ in
   programs.fzf = {
     enable = true;
     enableZshIntegration = true;
+    # Include dotfiles, but respect ignore files and never descend into .git.
+    defaultCommand = "${pkgs.fd}/bin/fd --type f --hidden --exclude .git";
+    fileWidgetCommand = config.programs.fzf.defaultCommand;
+    changeDirWidgetCommand = "${pkgs.fd}/bin/fd --type d --hidden --exclude .git";
+    fileWidgetOptions = [
+      "--bind 'ctrl-/:toggle-preview'"
+      "--preview '${pkgs.bat}/bin/bat --color=always --style=numbers --line-range=:200 -- {}'"
+    ];
   };
 
   programs.browserpass.enable = true;

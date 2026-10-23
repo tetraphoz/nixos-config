@@ -58,12 +58,14 @@
   "cpu": {
     "interval": 5,
     "format": "  {usage}%",
-    "tooltip": true
+    "tooltip": true,
+    "on-click": "kitty --class btop -e btop"
   },
   "memory": {
     "interval": 10,
     "format": "  {}%",
-    "tooltip-format": "Memory: {used:0.1f} GiB / {total:0.1f} GiB"
+    "tooltip-format": "Memory: {used:0.1f} GiB / {total:0.1f} GiB",
+    "on-click": "kitty --class btop -e btop"
   },
   "temperature": {
     "thermal-zone": 0,
@@ -78,7 +80,8 @@
     "format-wifi": "  {signalStrength}%",
     "format-ethernet": "  {ipaddr}",
     "format-disconnected": "  Offline",
-    "tooltip-format": "{ifname}: {ipaddr}/{cidr} · {essid} ({signalStrength}%)"
+    "tooltip-format": "{ifname}: {ipaddr}/{cidr} · {essid} ({signalStrength}%)",
+    "on-click": "nm-connection-editor"
   },
   "pulseaudio": {
     "format": "  {volume}%",

@@ -110,6 +110,40 @@ The developer package set includes:
 flake outputs; the dry-run build explicitly evaluates the NixOS system output
 and shows what would be built before switching.
 
+## Terminal quality of life
+
+After applying the configuration, open a new Zsh terminal for shell integrations.
+
+- `y` opens Yazi; quit with `q` to change the shell to the selected directory.
+  Use `Q` to quit without changing directory, or run `yazi` directly to browse
+  without affecting the shell. Existing application openers are preserved.
+- `Ctrl+T` inserts a file selected with fzf, with a syntax-highlighted preview
+  of the first 200 lines. `Ctrl+/` toggles the preview.
+- `Alt+C` selects a directory to enter; `Ctrl+R` retains fuzzy history search.
+  File/directory searches include hidden entries, respect ignore files, and
+  skip `.git`. Ignored build output is intentionally omitted.
+- In Hyprland, click Waybar's CPU or memory indicator to open btop in Kitty;
+  click the network indicator to open saved connection settings.
+
+### btop NVIDIA monitoring
+
+Run btop as your normal user. It can now locate the active driver's NVML
+library without `sudo`, `nvidia-offload`, or a global `LD_LIBRARY_PATH`.
+Press `5` to toggle the first GPU panel (or enable `gpu0` in btop's options);
+existing layouts and in-app settings remain writable. A larger terminal may
+be needed to display all panels.
+
+If the Quadro is missing, first check driver availability:
+
+```bash
+nvidia-smi --query-gpu=name,driver_version,utilization.gpu,memory.used --format=csv
+```
+
+Use `type -a btop` to check for an older package earlier in `PATH`. The managed
+package uses `cudaSupport = true` specifically to add `/run/opengl-driver/lib`
+to btop's RUNPATH; GPU collection was already compiled into the stock package.
+This covers NVIDIA monitoring; it does not grant privileged Intel GPU access.
+
 ## Updating inputs
 
 ```sh

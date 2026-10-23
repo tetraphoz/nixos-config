@@ -86,6 +86,20 @@ for setup and the unresolved capture-crash caveat. The flake's
 `checks.x86_64-linux.sunshine-helpers` runs lint and mocked regression tests;
 it does not start a compositor or verify real streaming.
 
+## Terminal tools
+
+`home/tetra.nix` manages btop, Yazi, fzf, and zoxide through Home Manager's
+program modules for both outputs. btop alone uses `cudaSupport = true` so
+Nixpkgs adds the active NVIDIA driver directory to its library search path;
+this does not enable CUDA globally or grant extra privileges. Its settings
+remain writable and are not replaced by Home Manager.
+
+Yazi provides the Zsh `y` wrapper to retain the selected directory on exit;
+its existing openers and previews remain unchanged. fzf uses `fd` to include
+dotfiles while respecting ignore files and excluding `.git`, with a bounded
+`bat` preview for the Ctrl+T file picker. Waybar's CPU/memory indicators open
+btop, and its network indicator opens NetworkManager's connection editor.
+
 ## Hardware and storage notes
 
 The generated hardware configuration mounts an encrypted Btrfs device as
