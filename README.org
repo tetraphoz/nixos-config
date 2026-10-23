@@ -200,6 +200,11 @@ No router port forwarding is needed for Sunshine; access is controlled by
 your Tailscale tailnet policy. SimpleX Chat Desktop is installed through Home
 Manager, and the host firewall allows inbound TCP port =45013= for SimpleX.
 
+The optional =P52 Steam 90 Hz= host is separate from the regular desktop host.
+See =docs/operations.md= for pairing, =hypr-steam90 start/stop/status=, and the
+experimental capture limitations. Its helper regression tests run as part of
+=nix flake check= without launching desktop applications.
+
 *** Validate the configuration
 #+begin_src bash
 nix flake check

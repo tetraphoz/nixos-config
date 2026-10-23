@@ -155,6 +155,101 @@ the tailnet; configure its credentials and pair Moonlight clients through its
 web UI after Tailscale is connected. Its streaming ports are allowed only on
 `tailscale0`. The firewall also allows inbound TCP port `45013` for SimpleX.
 
+### P52 Steam 90 Hz (experimental)
+
+`home/sunshine-steam90.nix` defines an opt-in user service separate from the
+normal Sunshine host. Its only app is **Steam Big Picture - 1080p 90 Hz**.
+It creates `VR-STEAM-90` at 1920×1080@90, scale 1, using the existing
+`hypr-virtual-output` helper. It does not change physical monitor modes.
+The helper supports both the normal hyprlang config and Hyprland's Lua safe
+mode, and verifies that the requested mode was actually applied.
+
+After applying the NixOS/Home Manager configuration, start it from a terminal
+in the current Hyprland session:
+
+```bash
+hypr-steam90 start
+```
+
+The start command checks the current compositor and imports only the display
+session variables into systemd, not arbitrary shell variables or credentials.
+`hypr-steam90 status` also works outside a graphical terminal.
+
+- Web UI: `https://100.71.166.0:48190`. Create a new web username/password;
+  this instance deliberately does not reuse the original host's credentials.
+- Manually add `100.71.166.0:48189` in Moonlight, then pair through the new UI.
+  The host name is **P52 Steam 90 Hz**. Custom-port support is required in the
+  Moonlight client; automatic discovery may show the same machine twice.
+- Select **1920×1080, 90 FPS, H.264, HDR off**, initially around 15–20 Mbps.
+  The app rejects other resolutions/frame rates rather than silently
+  presenting a lower-rate stream as 90 Hz.
+- The launcher focuses a `steam90` workspace on the virtual display before
+  opening Big Picture. Already-running Steam windows or games can stay on
+  another workspace; move them manually rather than killing an existing game.
+  Failed compositor dispatches abort the launch even if IPC returns exit status
+  zero. Steam starts in a separate transient systemd service, so stopping
+  Sunshine does not kill Steam or its child games. Closing Steam remains a
+  separate action; the launcher never kills an existing Steam process.
+- Use only one host stream at a time: both instances share the same desktop,
+  input devices, audio session, and Steam process. This is not session isolation.
+
+The service binds only the P52's Tailscale IPv4 address and disables UPnP.
+`hosts/p52/networking.nix` allows TCP `48184,48189,48190,48210` and UDP
+`48198,48199,48200,48202,48210` only on `tailscale0`. Source edits do not
+apply firewall rules; a system activation is still required.
+If this machine's Tailscale address changes, update the module's bind address
+and CSRF origin together.
+
+Configuration and the app catalog are Nix-managed, not editable through the UI.
+Private state, separate TLS keys, web credentials, pairing state, and logs live
+under `~/.local/state/sunshine-steam90/` with restrictive permissions. NVENC
+uses `/run/opengl-driver/lib` to locate NVIDIA's runtime libraries; no root
+capture capability is granted to this Wayland-only instance.
+
+**Capture remains experimental:** this host previously crashed in Hyprland's
+DMA-BUF screen-sharing path. NVENC initialization and a synthetic 1080p/90
+encode passed, but they do not establish stable 90 FPS streaming or game
+performance. Save work before the first client test. The service does not
+automatically restart after failure, to avoid a compositor crash loop.
+
+To stop it (this leaves Steam and the virtual output in place):
+
+```bash
+hypr-steam90 stop
+```
+
+Remove the output separately after moving important windows:
+
+```bash
+hypr-virtual-output remove VR-STEAM-90
+```
+
+The service has no autostart target. Outputs are runtime-only and must be
+recreated by starting the service after a new login. The removal helper refuses
+to remove `VR-STEAM-90` until its service is stopped (and also refuses if service
+state cannot be checked). It still asks before removing an occupied output.
+Do not bypass this guard with direct compositor commands during streaming:
+Sunshine can fall back to a physical display when an output disappears. The
+launch-time check does not protect against arbitrary output removal or a
+compositor crash.
+
+`nix flake check --no-update-lock-file` now runs the `sunshine-helpers` check:
+ShellCheck, Bash syntax checks, and Python regression tests with all compositor,
+Steam, and systemd commands mocked. It runs safely in a headless Nix sandbox.
+For a quick direct test without touching the desktop:
+
+```bash
+python3 dotfiles/hypr/tests/test_steam90.py && shellcheck dotfiles/hypr/steam90 dotfiles/hypr/virtual-output
+```
+
+New imported files must be tracked for ordinary Git-flake evaluation. While
+working with untracked new files, use a path flake to include them without
+staging or changing dependency pins:
+
+```bash
+nix flake check path:/etc/nixos --no-update-lock-file
+```
+
 ### DNS after Wi-Fi roaming
 
 NetworkManager and Tailscale publish per-link DNS to systemd-resolved.

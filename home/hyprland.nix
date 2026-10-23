@@ -1,6 +1,8 @@
 { config, pkgs, ... }:
 
 {
+  imports = [ ./sunshine-steam90.nix ];
+
   home.packages = with pkgs; [
     waybar
     wofi

@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# No physical mode changes, output destruction, or compositor reloads here.
+output=VR-STEAM-90
+mode=1920x1080@90
+
+fail() {
+  printf 'steam90: %s\n' "$*" >&2
+  exit 1
+}
+
+[[ $# -eq 1 ]] || fail 'Usage: hypr-steam90 start|stop|status|prepare|check|launch'
+case $1 in
+  stop) exec systemctl --user stop sunshine-steam90.service ;;
+  status) exec systemctl --user --no-pager status sunshine-steam90.service ;;
+  start|prepare|check|launch) ;;
+  *) fail 'Unknown action.' ;;
+esac
+[[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} && -n ${WAYLAND_DISPLAY:-} ]] ||
+  fail 'Start this from an active Hyprland session with its environment imported into systemd.'
+
+monitors=$(hyprctl monitors -j) || fail 'Cannot reach the current Hyprland instance.'
+jq -e 'type == "array"' <<<"$monitors" >/dev/null || fail 'Invalid monitor response from Hyprland.'
+
+if [[ $1 == start ]]; then
+  # Never import the entire shell environment (it can contain credentials).
+  variables=(HYPRLAND_INSTANCE_SIGNATURE WAYLAND_DISPLAY)
+  for variable in DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE; do
+    [[ ! -v $variable ]] || variables+=("$variable")
+  done
+  systemctl --user import-environment "${variables[@]}"
+  exec systemctl --user start sunshine-steam90.service
+fi
+
+if ! jq -e --arg name "$output" 'any(.[]; .name == $name)' <<<"$monitors" >/dev/null; then
+  [[ $1 == prepare ]] || fail "$output is missing; restart sunshine-steam90 before streaming."
+  # Reuse the existing helper's validation, readiness wait, and failure cleanup.
+  hypr-virtual-output add "$output" "$mode" 1
+  monitors=$(hyprctl monitors -j)
+fi
+
+jq -e --arg name "$output" 'any(.[];
+  .name == $name and .width == 1920 and .height == 1080 and
+  .refreshRate >= 89.5 and .refreshRate <= 90.5 and .scale == 1
+)' <<<"$monitors" >/dev/null || fail "$output must be 1920x1080 at 90 Hz, scale 1; existing output left unchanged."
+
+if [[ $1 == check ]]; then
+  [[ ${SUNSHINE_CLIENT_WIDTH:-} == 1920 && ${SUNSHINE_CLIENT_HEIGHT:-} == 1080 && ${SUNSHINE_CLIENT_FPS:-} == 90 ]] ||
+    fail 'Set Moonlight to 1920x1080 and 90 FPS before launching this app.'
+fi
+
+if [[ $1 == launch ]]; then
+  command -v steam >/dev/null || fail 'Steam is not installed or not in PATH.'
+  dispatch() {
+    # A failed dispatcher can still return exit status zero.
+    local reply
+    reply=$(hyprctl dispatch "$@") || fail "Hyprland dispatcher failed: $*"
+    [[ $reply == ok ]] || fail "Hyprland dispatcher failed: $reply"
+  }
+  dispatch focusmonitor "$output"
+  dispatch workspace name:steam90
+  dispatch moveworkspacetomonitor name:steam90 "$output"
+  # setsid alone does not escape Sunshine's systemd cgroup: stopping the
+  # streaming service would still kill Steam and its games. Use a separate
+  # transient unit, including child processes when Steam's launcher exits.
+  environment=()
+  for variable in DISPLAY WAYLAND_DISPLAY HYPRLAND_INSTANCE_SIGNATURE XDG_CURRENT_DESKTOP XDG_SESSION_TYPE; do
+    [[ ! -v $variable ]] || environment+=("--setenv=$variable=${!variable}")
+  done
+  # A running Steam process can reuse its existing windows; leave those alone.
+  exec systemd-run --user --collect --quiet --service-type=exec \
+    --property=ExitType=cgroup --description='Steam Big Picture (90 Hz)' \
+    --working-directory="$HOME" "${environment[@]}" \
+    "$(command -v steam)" steam://open/bigpicture
+fi

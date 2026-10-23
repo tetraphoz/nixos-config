@@ -150,6 +150,25 @@
     {
       formatter.${system} = pkgs.nixfmt;
 
+      # Desktop commands are mocked: safe to run in a headless Nix sandbox.
+      checks.${system}.sunshine-helpers =
+        pkgs.runCommand "sunshine-helper-tests"
+          {
+            nativeBuildInputs = with pkgs; [
+              bash
+              jq
+              python3
+              shellcheck
+            ];
+          }
+          ''
+            shellcheck ${./dotfiles/hypr/steam90} ${./dotfiles/hypr/virtual-output}
+            bash -n ${./dotfiles/hypr/steam90}
+            bash -n ${./dotfiles/hypr/virtual-output}
+            python3 ${./dotfiles/hypr}/tests/test_steam90.py
+            touch "$out"
+          '';
+
       nixosConfigurations.p52 = nixpkgs.lib.nixosSystem {
         inherit system;
 

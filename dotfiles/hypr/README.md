@@ -20,7 +20,8 @@ launch override leaves the shared Kitty configuration used by XMonad unchanged.
 | `random-wallpaper` | Select a wallpaper from `/media/img/wallpapers`, set it through Hyprpaper IPC, and refresh the shared Pywal palette. |
 | `screenshot` | Region screenshots and OCR-to-clipboard. |
 | `workspace` | Search, create, and move to project-named workspaces with Wofi. |
-| `virtual-output` | Lists, creates, configures, and removes runtime headless outputs for XR screens. |
+| `virtual-output` | Lists, creates, configures, and removes runtime headless outputs for XR screens (hyprlang and Lua safe mode). |
+| `steam90` | Starts/stops/inspects the separate 90 Hz Sunshine host; validates its display and launches Steam in an independent service. |
 | `window-picker` | Wofi window selector; `bring` moves the selection to the current workspace. |
 | `toggle-border` | Toggle the compositor border width. |
 
@@ -114,6 +115,21 @@ re-selection behavior still needs live validation on this host.
 The laptop's physical modes remain user-editable in `monitors.conf` (for
 example, docked `DP-3` at 2560×1440@60). New physical outputs and runtime
 headless outputs use the generic fallback unless explicitly configured.
+
+## Steam over Moonlight at 90 Hz
+
+The opt-in `sunshine-steam90` user service creates `VR-STEAM-90` without
+changing physical modes. Its separate pairing, custom ports, client settings,
+and capture-crash precautions are documented in
+[the operations guide](../../docs/operations.md#p52-steam-90-hz-experimental).
+It uses NVIDIA H.264 encoding and requires a 1080p/90 FPS client request.
+This is one virtual monitor, not multiple independent Moonlight screens.
+Use `hypr-steam90 start`, `hypr-steam90 status`, and `hypr-steam90 stop` after
+applying Home Manager. Steam runs outside Sunshine's service group and survives
+stopping the streaming host. The removal helper blocks deletion of
+`VR-STEAM-90` while that host is active or its state cannot be checked.
+The original DP-4/eDP-1 Sunshine host is unchanged. Helper regression tests
+run automatically through `nix flake check` with mocked desktop commands.
 
 ## Keybindings
 

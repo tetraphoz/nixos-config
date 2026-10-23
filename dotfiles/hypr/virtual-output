@@ -33,18 +33,24 @@ case ${1:-} in
     mode=${3:-1920x1080@60}
     scale=${4:-1}
     valid_name "$name" || { echo "Output name must start with VR- and contain only letters, digits, dot, underscore, or hyphen." >&2; exit 2; }
-    [[ $mode =~ ^[1-9][0-9]*x[1-9][0-9]*(@[0-9]+([.][0-9]+)?)?$ ]] || { echo "Invalid mode: $mode (expected WIDTHxHEIGHT@HZ)." >&2; exit 2; }
+    [[ $mode =~ ^[1-9][0-9]*x[1-9][0-9]*(@[1-9][0-9]*([.][0-9]+)?)?$ ]] || { echo "Invalid mode: $mode (expected WIDTHxHEIGHT@HZ)." >&2; exit 2; }
     if [[ ! $scale =~ ^[0-9]+([.][0-9]+)?$ ]] || ! jq -en --argjson scale "$scale" '$scale > 0' >/dev/null; then
       echo "Invalid scale: $scale (must be greater than zero)." >&2
       exit 2
     fi
 
-    if hyprctl monitors all -j | jq -e --arg name "$name" 'any(.[]; .name == $name)' >/dev/null; then
+    monitors=$(hyprctl monitors all -j)
+    jq -e 'type == "array"' <<<"$monitors" >/dev/null
+    if jq -e --arg name "$name" 'any(.[]; .name == $name)' <<<"$monitors" >/dev/null; then
       echo "An output named $name already exists." >&2
       exit 1
     fi
 
-    hyprctl output create headless "$name"
+    reply=$(hyprctl output create headless "$name")
+    if [[ $reply != ok ]]; then
+      printf 'Could not create %s: %s\n' "$name" "$reply" >&2
+      exit 1
+    fi
     created=true
     cleanup_created_output() {
       if [[ $created == true ]]; then
@@ -68,8 +74,28 @@ case ${1:-} in
 
     # The generic monitor fallback makes the new output usable immediately;
     # this runtime rule applies the requested mode and scale to this output.
-    if ! hyprctl keyword monitor "$name,$mode,auto,$scale"; then
-      echo "Could not configure the new output $name; removing it." >&2
+    reply=$(hyprctl keyword monitor "$name,$mode,auto,$scale") || reply="failed"
+    # Safe mode in Hyprland 0.55 uses Lua even with a hyprlang user config.
+    # IPC can return an error string with exit status 0, so check the reply.
+    if [[ $reply == *"keyword can't work with non-legacy parsers"* ]]; then
+      # All interpolated values were restricted to safe characters above.
+      reply=$(hyprctl eval "hl.monitor({output = \"$name\", mode = \"$mode\", position = \"auto\", scale = $scale})") || reply="failed"
+    fi
+    if [[ $reply != ok ]]; then
+      printf 'Could not configure %s; removing it: %s\n' "$name" "$reply" >&2
+      exit 1
+    fi
+
+    dimensions=${mode%@*}
+    rate=0
+    [[ $mode != *@* ]] || rate=${mode##*@}
+    if ! hyprctl monitors -j | jq -e --arg name "$name" \
+      --argjson width "${dimensions%x*}" --argjson height "${dimensions#*x}" \
+      --argjson scale "$scale" --argjson rate "$rate" \
+      'any(.[]; .name == $name and .width == $width and .height == $height and
+        .scale == $scale and ($rate == 0 or
+        (.refreshRate >= ($rate - 0.5) and .refreshRate <= ($rate + 0.5))))' >/dev/null; then
+      echo "Output $name did not adopt the requested mode; removing it." >&2
       exit 1
     fi
 
@@ -82,13 +108,26 @@ case ${1:-} in
     [[ $# -eq 2 ]] || usage
     name=$2
     valid_name "$name" || { echo "Only user-created VR-* outputs can be removed with this helper." >&2; exit 2; }
+    # Sunshine can fall back to a physical screen if its selected output
+    # disappears. Refuse removal until its dedicated host is fully stopped.
+    if [[ $name == VR-STEAM-90 ]]; then
+      state=$(systemctl --user show sunshine-steam90.service --property=ActiveState --value)
+      case $state in
+        inactive|failed) ;;
+        *) echo "Stop sunshine-steam90.service before removing $name (state: $state)." >&2; exit 1 ;;
+      esac
+    fi
     occupied=$(hyprctl workspaces -j | jq -r --arg name "$name" '.[] | select(.monitor == $name and (.windows // 0) > 0) | "\(.name // .id) (\(.windows) windows)"')
     if [[ -n $occupied ]]; then
       printf 'Removing %s will move these workspace windows to another output:\n%s\n' "$name" "$occupied" >&2
       read -r -p 'Type "remove" to continue: ' confirmation
       [[ $confirmation == remove ]] || { echo "Cancelled." >&2; exit 1; }
     fi
-    hyprctl output destroy "$name"
+    reply=$(hyprctl output destroy "$name")
+    if [[ $reply != ok ]]; then
+      printf 'Could not remove %s: %s\n' "$name" "$reply" >&2
+      exit 1
+    fi
     ;;
 
   *)

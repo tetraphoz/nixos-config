@@ -77,6 +77,15 @@ Hyprland integration starts the graphical-session target after importing the
 display environment; Waybar is tied to the Hyprland session. XMonad remains the
 default login session. Application configurations are under `dotfiles/`.
 
+`home/sunshine-steam90.nix` adds an opt-in Sunshine instance for a runtime
+1080p/90 Hz virtual monitor, with separate pairing state and Tailscale-only
+ports. `hypr-steam90 start/stop/status` manages it without changing physical
+monitor modes. Steam uses a separate transient service so stopping the host
+does not terminate a running game. See the [operations guide](operations.md#p52-steam-90-hz-experimental)
+for setup and the unresolved capture-crash caveat. The flake's
+`checks.x86_64-linux.sunshine-helpers` runs lint and mocked regression tests;
+it does not start a compositor or verify real streaming.
+
 ## Hardware and storage notes
 
 The generated hardware configuration mounts an encrypted Btrfs device as
