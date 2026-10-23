@@ -44,6 +44,14 @@ in
         # The NixOS module converts the package in this list to its absolute
         # executable path in WiVRn's generated JSON configuration.
         application = [ wayvrPrimeGamemode ];
+        # Conservative baseline for the 4 GiB mobile P2000. Use WiVRn 26.9's
+        # singular encoder schema; resolution/refresh are headset settings.
+        # Prefer 8-bit surfaces over the 10-bit mode seen in previous sessions.
+        encoder = {
+          encoder = "nvenc";
+          codec = "h265";
+        };
+        "bit-depth" = 8;
       };
     };
   };

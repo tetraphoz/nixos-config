@@ -35,7 +35,7 @@ hardware file and the feature modules below.
 | `desktop.nix` | X11, XMonad (the default Ly session), Ly login manager, autorandr, Thunar, fonts, OBS, and desktop support. |
 | `hyprland.nix` | Enables the optional Hyprland Wayland session and Xwayland; the user session configuration is managed from Home Manager. |
 | `nvidia.nix` | Quadro P2000 driver and Intel/NVIDIA PRIME configuration, including reverse PRIME for the HDMI output. |
-| `power.nix` | Intel microcode, zram, TLP, Btrfs scrubbing, and Snapper root snapshots. |
+| `power.nix` | Intel microcode, zram, TLP (performance on AC), turbostat diagnostics, Btrfs scrubbing, and Snapper root snapshots. |
 | `development.nix` | System-wide developer tools, Nix workflow/lint tools, Hetzner/OpenTofu and SOPS/age tooling, plus direnv. |
 | `emacs.nix` | Doom Emacs dependencies, language servers, formatters, and language tooling. |
 | `networking.nix` | NetworkManager, systemd-resolved, Tailscale, firewall rules, SSH, Bluetooth, and network diagnostics. |
@@ -44,7 +44,7 @@ hardware file and the feature modules below.
 | `audio.nix` | PipeWire, JACK/PulseAudio/ALSA compatibility, realtime limits, and audio controls. |
 | `music-production.nix` | DAWs, instruments, plug-ins, Windows plug-in support, and the `/media/audio` directory layout. |
 | `games.nix` | Steam, GameMode, MangoHud, Proton utilities, and Prism Launcher. |
-| `vr.nix` | WiVRn, Steam OpenXR runtime integration, and WayVR. |
+| `vr.nix` | WiVRn with an explicit 8-bit HEVC/NVENC baseline, Steam OpenXR runtime integration, and WayVR. |
 
 Home Manager is split into shared settings in `home/tetra.nix` and session
 modules in `home/xmonad.nix` and `home/hyprland.nix`. The integrated and
@@ -105,6 +105,11 @@ dotfiles while respecting ignore files and excluding `.git`, with a bounded
 `bat` preview for the Ctrl+T file picker. Waybar's CPU/memory indicators open
 btop, and its network indicator opens NetworkManager's connection editor.
 
+The Emacs user service checks for an already responding default server before
+starting and rate-limits failed starts; this prevents a competing fallback
+daemon from causing an unlimited Doom startup loop. Existing editors are never
+terminated by the guard. See [the thermal investigation](performance-tuning.md)
+for the observed CPU load, unchanged AC performance policy, and tuning limits.
 The flake's `desktop-helpers` check validates layout/help helpers with mocked
 IPC and checks keybinding collisions; it does not reload the desktop.
 

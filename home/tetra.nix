@@ -335,6 +335,27 @@ in
     startWithUserSession = "graphical";
   };
 
+  # A fallback daemon started by emacsclient -a '' can already own the socket.
+  # Do not repeatedly load Doom just to fail; never stop the existing editor.
+  systemd.user.services.emacs = {
+    Unit = {
+      StartLimitIntervalSec = 600;
+      StartLimitBurst = 3;
+    };
+    Service = {
+      RestartSec = 30;
+      ExecCondition = pkgs.writeShellScript "emacs-server-available" ''
+        if ${pkgs.coreutils}/bin/timeout --kill-after=1s 3s \
+          ${config.services.emacs.package}/bin/emacsclient --socket-name=server \
+          --alternate-editor=false --eval t >/dev/null 2>&1; then
+          echo "An Emacs server is already running; leaving it untouched."
+          exit 1
+        fi
+        exit 0
+      '';
+    };
+  };
+
   services.mpd = {
     enable = true;
 

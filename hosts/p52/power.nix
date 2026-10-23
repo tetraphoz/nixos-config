@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 {
   hardware.cpu.intel.updateMicrocode = true;
@@ -60,6 +60,9 @@
 
   environment.systemPackages = with pkgs; [
     powertop
+    # Observe package power, busy frequency and temperatures before tuning
+    # limits. Installing the tool does not enable throttled or write MSRs.
+    config.boot.kernelPackages.turbostat
     acpi
     tlp
   ];

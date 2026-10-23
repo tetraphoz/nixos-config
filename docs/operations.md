@@ -151,6 +151,14 @@ package uses `cudaSupport = true` specifically to add `/run/opengl-driver/lib`
 to btop's RUNPATH; GPU collection was already compiled into the stock package.
 This covers NVIDIA monitoring; it does not grant privileged Intel GPU access.
 
+## Inspection and performance investigations
+
+[The P52 performance guide](performance-tuning.md) records the fan/CPU findings,
+Emacs duplicate-server restart-loop safeguards, and a measured approach to
+`throttled`, CPU undervolting, and minimal Quadro/Quest 3 VR. AC remains on
+performance. `turbostat` is installed for supervised diagnostics, but no
+register-writing tuning service, overclock, or weakened fan protection is enabled.
+
 ## Updating inputs
 
 ```sh

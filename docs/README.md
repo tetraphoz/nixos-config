@@ -10,6 +10,9 @@ when details here drift.
   packages, and hardware-specific overrides.
 - [Operating the system](operations.md) — validate, test, rebuild, update,
   roll back, and troubleshoot the main services.
+- [Thermals and minimal VR](performance-tuning.md) — measured fan diagnosis,
+  Emacs restart-loop safeguards, throttled/undervolting constraints, and a
+  conservative Quest 3 trial plan.
 
 The repository's [README.org](../README.org) has a shorter project overview and
 dotfiles notes.
