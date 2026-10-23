@@ -250,6 +250,17 @@
     executable = true;
   };
 
+  # Both helpers use hyprctl (installed by NixOS), jq, and Wofi (above).
+  home.file.".local/bin/hypr-layout" = {
+    source = ../dotfiles/hypr/layout;
+    executable = true;
+  };
+
+  home.file.".local/bin/hypr-keybinds" = {
+    source = ../dotfiles/hypr/keybinds;
+    executable = true;
+  };
+
   home.file.".local/bin/hypr-workspace" = {
     source = ../dotfiles/hypr/workspace;
     executable = true;

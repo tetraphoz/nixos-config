@@ -5,7 +5,8 @@ Ly default; the shared Home Manager profile installs both environments. The
 Hyprland setup is focused on the same keyboard-driven workflow, with native
 Wayland support for WiVRn/WayVR. It uses Hyprland's Dwindle layout so new
 tiled windows split the available workspace instead of following a
-master/stack layout. `Super+Return` launches Kitty with
+master/stack layout by default. Per-workspace runtime layout selection is
+available without changing that default (see below). `Super+Return` launches Kitty with
 `-o remember_window_size=no` so it does not restore a cached maximized state.
 Kitty's `--start-as=normal` alone does not disable that restoration. This
 launch override leaves the shared Kitty configuration used by XMonad unchanged.
@@ -20,6 +21,9 @@ launch override leaves the shared Kitty configuration used by XMonad unchanged.
 | `random-wallpaper` | Select a wallpaper from `/media/img/wallpapers`, set it through Hyprpaper IPC, and refresh the shared Pywal palette. |
 | `screenshot` | Region screenshots and OCR-to-clipboard. |
 | `workspace` | Search, create, and move to project-named workspaces with Wofi. |
+| `layout` | Pick a runtime native layout for the captured regular workspace only. |
+| `keybinds` | Read-only Wofi search of Hyprland's live bindings, including all submaps. |
+| `tests/test_desktop.py` | Mocked helper regressions and config binding-collision checks. |
 | `virtual-output` | Lists, creates, configures, and removes runtime headless outputs for XR screens (hyprlang and Lua safe mode). |
 | `steam90` | Starts/stops/inspects the separate 90 Hz Sunshine host; validates its display and launches Steam in an independent service. |
 | `window-picker` | Wofi window selector; `bring` moves the selection to the current workspace. |
@@ -141,9 +145,17 @@ bindings; the config is authoritative.
 | Super+Return / Super+D                    | Kitty / Wofi app launcher                                                         |
 | Super+Q / Super+Shift+Q                   | Reload Hyprland / restart Waybar                                                   |
 | Super+Shift+C                             | Close active window                                                               |
-| Super+J/K                                 | Focus down/up                                                                     |
+| Super+J/K / Super+comma/period            | Focus down/up / left/right                                                        |
 | Super+H/L                                 | Resize the focused tiled window                                                   |
-| Super+Space                               | Toggle the focused window's Dwindle split orientation                             |
+| Super+R                                   | Enter repeatable resize mode: H/J/K/L or arrows; Escape/Return exits               |
+| Super+Escape                              | Reset any submap (including resize and music)                                     |
+| Super+Space                               | Toggle the focused window's Dwindle split orientation (preserved on resize)       |
+| Super+Ctrl+Space                          | Pick Dwindle, Master, or Scrolling for this workspace (runtime only)              |
+| Super+F1                                  | Search all current keybindings; help only, never runs a selection                  |
+| Super+Ctrl+G / Super+Alt+G               | Toggle a native tab group / toggle the focused group's lock                      |
+| Super+Ctrl+[ / Super+Ctrl+]               | Previous / next tab in the focused group                                          |
+| Super+Ctrl+comma/period                  | Move the active window into an existing group to its left/right                   |
+| Super+Ctrl+Shift+G                       | Move the active window out of its group                                           |
 | Super+Shift+J/K                           | Swap window down/up                                                               |
 | Super+1…9,0                                | Switch to the Nth existing workspace on the focused output                        |
 | Three-finger horizontal swipe             | Cycle workspaces on the focused output                                            |
@@ -164,11 +176,71 @@ bindings; the config is authoritative.
 | XF86Audio* / XF86MonBrightness*           | SwayOSD volume/mute/brightness controls                                           |
 
 `Super+Y` opens the existing media-control submap: press Y to play/pause, P
-for previous, or N for next. Escape leaves the submap.
+for previous, or N for next. Escape leaves the submap. `Super+Escape` is the
+universal recovery chord. In resize mode, hold an unmodified H/J/K/L or arrow
+key to repeat 50-pixel horizontal/vertical size adjustments. Existing
+`Super+H/L` resizing and `Super+Left/Right` workspace navigation are unchanged.
+
+Native groups are explicit tab containers, not a separate workspace layout.
+Create/dissolve one with **Super+Ctrl+G**, cycle its tabs with
+Super+Ctrl+brackets, and lock/unlock it with Super+Alt+G. Plain Ctrl+G and
+Ctrl+brackets remain available to Emacs and other applications. An unlocked
+focused group accepts new windows; lock it to stop that automatic insertion.
+The optional Super+Ctrl+comma/period bindings insert a window into a neighboring
+existing group (subject to group locks); Super+Ctrl+Shift+G removes a window.
+
+### Runtime workspace layouts and searchable help
+
+`Super+Ctrl+Space` (`hypr-layout`) offers the native `dwindle`, `master`, and
+`scrolling` layouts. It captures the focused regular workspace **before**
+opening Wofi, and applies a validated `workspace = <selector>, layout:<name>`
+rule only to that workspace. It refuses special workspaces, including a
+visible scratchpad over a regular workspace, and cancels with an error if
+the selected workspace changes ID/name or a special overlay opens during the
+picker. Escape or an empty selection is a no-op. Arbitrary typed layouts and
+unsafe workspace names are rejected; existing project-name conventions work.
+Errors go to stderr (run `hypr-layout` in a terminal to diagnose them).
+
+This does not switch the global layout, move windows between workspaces, or
+change monitor settings. It requires this profile's legacy **hyprlang** parser;
+Lua/safe-mode IPC errors are reported, not worked around. The rule is runtime
+only: a config reload or session restart removes it. Choose `dwindle` again to
+restore the default layout for that workspace. The rule follows the workspace
+selector, so recreating that name/number before a reload can reuse the choice.
+Changing layouts rearranges windows and need not restore the old split tree
+when switching back. `Super+Space` remains Dwindle's `togglesplit`; it is not a
+universal layout command. Resize/group behavior depends on the selected native
+layout. No native plugins, scrolling-specific navigation, or persistent layout
+preferences are added.
+
+`Super+F1` (`hypr-keybinds`) searches `hyprctl binds -j`, including default,
+resize, music, and universal bindings. Rows show modifier names, keys,
+dispatchers/arguments, and descriptions when present. Wofi markup and images
+are disabled; pressing Return **only closes help**, and typed text is never
+executed. It reflects the loaded compositor config, not unapplied source edits.
+
+Legacy syntax was checked against the [0.54 workspace rules](https://wiki.hypr.land/0.54.0/Configuring/Workspace-Rules/),
+[bindings](https://wiki.hypr.land/0.54.0/Configuring/Binds/), and
+[dispatchers](https://wiki.hypr.land/0.54.0/Configuring/Dispatchers/), plus
+Hyprland 0.55.4's legacy workspace-rule parser and IPC layout-update path.
+Actual graphical behavior still needs live-session validation after activation.
 
 ## Validation and troubleshooting
 
-From `/etc/nixos`:
+From `/etc/nixos`, these helper checks do not contact a real compositor or
+open a launcher (the Python tests replace both `hyprctl` and Wofi):
+
+```sh
+bash -n dotfiles/hypr/layout && bash -n dotfiles/hypr/keybinds
+shellcheck dotfiles/hypr/layout dotfiles/hypr/keybinds
+python3 dotfiles/hypr/tests/test_desktop.py -v
+```
+
+They cover malformed IPC, cancellation, special overlays, injection rejection,
+workspace scoping, generated help, and binding collisions across submaps.
+They require Bash, jq, and Python 3; ShellCheck is used separately for linting.
+
+Additional configuration validation:
 
 ```sh
 Hyprland --verify-config --config dotfiles/hypr/hyprland.conf

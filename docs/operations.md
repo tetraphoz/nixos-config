@@ -51,8 +51,15 @@ spatial `Super+Alt+Arrow` alternatives. Waybar is positioned at the bottom
 and runs as a user service ordered after PipeWire PulseAudio; systemd restarts
 it after a crash and stops it with the Hyprland session. Home Manager imports
 the display environment before starting graphical services such as Emacs. Hyprland uses Dwindle tiling, so new tiled windows split the
-workspace; `Super+Space` changes the focused split orientation, and `Super+H/L`
-resizes the focused tiled window. The Hyprland profile mirrors the main XMonad
+workspace; `Super+Space` changes the focused split orientation (now preserved),
+and `Super+H/L` resizes the focused tiled window. `Super+Ctrl+Space` opens a
+per-workspace native layout picker; `Super+R` enters repeatable H/J/K/L or arrow
+resize mode (Escape/Return exits). `Super+Escape` resets any submap.
+`Super+comma/period` focuses left/right windows without changing workspace
+navigation. `Super+Ctrl+G` toggles a native tab group, `Super+Ctrl+brackets`
+cycles tabs, and `Super+Alt+G` locks the group. `Super+F1` searches the loaded
+shortcuts without executing them. See the [Hyprland guide](../dotfiles/hypr/README.md)
+for insertion/removal shortcuts and runtime-layout limitations. The Hyprland profile mirrors the main XMonad
 shortcuts: `Super+Q` reloads Hyprland, `Super+Shift+Q` restarts Waybar, and
 `Super+Shift+C` closes a window.
 `Super+Backspace` toggles the terminal scratchpad, `Super+Shift+Y` toggles the

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+fail() { printf 'hypr-keybinds: %s\n' "$*" >&2; exit 1; }
+[[ $# -eq 0 ]] || fail 'Usage: hypr-keybinds'
+for tool in hyprctl jq wofi; do
+  command -v "$tool" >/dev/null || fail "Required tool not found: $tool"
+done
+[[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] || fail 'Run this inside Hyprland.'
+
+# Read-only: include every submap, not just the currently active bindings.
+# Decode the XKB modifier bits rather than special-casing common combinations.
+rows=$(hyprctl binds -j | jq -ers '
+  def clean: gsub("[[:cntrl:]]"; " ");
+  def modifiers:
+    . as $mask
+    | [[1,"Shift"], [2,"Caps"], [4,"Ctrl"], [8,"Alt"],
+       [16,"Mod2"], [32,"Mod3"], [64,"Super"], [128,"Mod5"]]
+    | map(select(($mask / .[0] | floor) % 2 == 1) | .[1])
+    | if $mask >= 256 then . + ["Mask:\($mask - ($mask % 256))"] else . end
+    | if length == 0 then "" else join("+") + "+" end;
+  if length != 1 or (.[0] | type) != "array" then error("invalid binds reply") else .[0] end
+  | map(
+      if type != "object" then error("invalid binding")
+      elif (.modmask | type) != "number" then error("invalid modifier mask")
+      elif .modmask < 0 or .modmask != (.modmask | floor) then error("invalid modifier mask")
+      elif ([.submap, .key, .dispatcher, .arg] | all(type == "string") | not) then error("invalid binding fields")
+      else . end
+      | (if .submap_universal == true or .submap_universal == "true" then "all submaps"
+         elif .submap == "" then "default" else .submap end) as $map
+      | (if .key != "" then .key elif .catch_all == true then "catchall"
+         else "code:\(.keycode)" end) as $key
+      | "[\($map)] \(.modmask | modifiers)\($key) — \(.dispatcher) \(.arg)"
+        + (if (.description // "") == "" then "" else " — \(.description)" end)
+      | clean
+    )
+  | sort | .[]
+') || fail 'Cannot read keybindings from Hyprland.'
+
+# Deliberately discard the selection, including arbitrary typed input. Disable
+# Wofi markup/images even if enabled in the users launcher configuration.
+printf '%s\n' "$rows" | wofi --dmenu --prompt='Keybindings (help only)' \
+  --define=allow_markup=false --define=allow_images=false >/dev/null || true

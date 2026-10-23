@@ -58,7 +58,12 @@ coordination.
 
 The Hyprland profile installs Waybar, Wofi, `nwg-displays`, and Wayland
 utilities, and includes `dotfiles/hypr/hyprland.conf`, which uses the Dwindle
-tiling layout so new tiled windows split available workspace space. Waybar's
+tiling layout by default so new tiled windows split available workspace space.
+`Super+Ctrl+Space` selects native Dwindle/Master/Scrolling for just the current
+workspace at runtime. `Super+R` enters repeatable resize mode, `Super+F1`
+searches loaded keybindings, and Super-based group shortcuts provide native
+tabs without stealing Emacs's Ctrl bindings. Split orientation is preserved.
+Waybar's
 configuration is in `dotfiles/waybar/config`; its bar is at the bottom of the
 screen. Pyprland provides IPC-based scratchpads and an expose overview;
 hyprsunset applies its local-time color-temperature schedule, and hyprpicker
@@ -99,6 +104,9 @@ its existing openers and previews remain unchanged. fzf uses `fd` to include
 dotfiles while respecting ignore files and excluding `.git`, with a bounded
 `bat` preview for the Ctrl+T file picker. Waybar's CPU/memory indicators open
 btop, and its network indicator opens NetworkManager's connection editor.
+
+The flake's `desktop-helpers` check validates layout/help helpers with mocked
+IPC and checks keybinding collisions; it does not reload the desktop.
 
 ## Hardware and storage notes
 

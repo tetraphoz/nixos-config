@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+fail() { printf 'hypr-layout: %s\n' "$*" >&2; exit 1; }
+[[ $# -eq 0 ]] || fail 'Usage: hypr-layout'
+for tool in hyprctl jq wofi; do
+  command -v "$tool" >/dev/null || fail "Required tool not found: $tool"
+done
+[[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] || fail 'Run this inside Hyprland.'
+
+# Capture the focused monitor and its workspace together. activeworkspace alone
+# can report the underlying regular workspace while a scratchpad is visible.
+workspace() {
+  hyprctl monitors -j | jq -ces '
+    if length != 1 then error("invalid monitors reply") else .[0] end
+    | if type != "array" then error("invalid monitors reply") else . end
+    | [.[] | select(.focused == true)]
+    | if length != 1 then error("expected one focused monitor") else .[0] end
+    | if .specialWorkspace.id != 0 or .specialWorkspace.name != "" then
+        error("close the special workspace before choosing a layout")
+      else .activeWorkspace end
+    | if (.id | type) != "number" or (.name | type) != "string" then
+        error("invalid workspace")
+      elif .id != (.id | floor) or .id == 0 or
+           (.id < 0 and .id >= -99) or
+           (.name | startswith("special:")) then error("not a regular workspace")
+      elif (.name | test("^[A-Za-z_][A-Za-z0-9_.-]*\\z")) then {id, name}
+      elif (.name | test("^[1-9][0-9]*\\z")) and .name == (.id | tostring) then {id, name}
+      else error("unsafe workspace name") end
+  '
+}
+
+before=$(workspace) || fail 'Cannot identify a safe regular workspace.'
+name=$(jq -r '.name' <<<"$before")
+selection=$(printf '%s\n' dwindle master scrolling | wofi --dmenu \
+  --prompt="Layout: $name" --define=allow_markup=false --define=allow_images=false) || exit 0
+[[ -n $selection ]] || exit 0
+case "$selection" in
+  dwindle|master|scrolling) ;;
+  *) fail 'Choose dwindle, master, or scrolling.' ;;
+esac
+
+# Never apply the choice to a newly focused/renamed workspace or an overlay.
+after=$(workspace) || fail 'Workspace changed or is no longer safe.'
+[[ $before == "$after" ]] || fail 'Workspace changed while the picker was open; try again.'
+if [[ $name =~ ^[1-9][0-9]*$ ]]; then
+  target=$name
+else
+  target="name:$name"
+fi
+# This scoped rule also protects against focus changes after the final check.
+# Legacy hyprlang IPC may return error text with a successful process status.
+reply=$(hyprctl keyword workspace "$target, layout:$selection") || fail 'Hyprland rejected the layout rule.'
+[[ $reply == ok ]] || fail "Hyprland rejected the layout rule: $reply"
+printf 'Layout for %s: %s (runtime only)\n' "$name" "$selection"
