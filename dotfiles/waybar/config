@@ -8,7 +8,8 @@
     "hyprland/window"
   ],
   "modules-center": [
-    "clock"
+    "clock",
+    "custom/weather"
   ],
   "modules-right": [
     "mpris",
@@ -19,6 +20,7 @@
     "network",
     "pulseaudio",
     "battery",
+    "custom/caffeine",
     "tray"
   ],
   "hyprland/workspaces": {
@@ -48,6 +50,20 @@
     "on-click": "playerctl play-pause",
     "on-click-right": "playerctl next",
     "on-click-middle": "playerctl previous"
+  },
+  "custom/weather": {
+    "exec": "waybar-weather",
+    "return-type": "json",
+    "interval": 900,
+    "on-click": "waybar-weather --refresh",
+    "format": "{}"
+  },
+  "custom/caffeine": {
+    "exec": "caffeine waybar",
+    "return-type": "json",
+    "interval": 2,
+    "on-click": "caffeine toggle",
+    "format": "{}"
   },
   "backlight": {
     "format": "☼  {percent}%",

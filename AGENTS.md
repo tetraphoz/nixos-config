@@ -5,8 +5,8 @@
 This is tetra's live NixOS and Home Manager configuration for a ThinkPad P52
 (`x86_64-linux`), not a generic dotfiles template. Work from `/etc/nixos`.
 
-Read `README.org` and the relevant parts of `docs/configuration.md` and
-`docs/operations.md` before changing system behavior. Treat the actual modules
+Read `README.org` and the relevant parts of `docs/configuration.org` and
+`docs/operations.org` before changing system behavior. Treat the actual modules
 and `flake.lock` as authoritative if documentation is out of date.
 
 - `flake.nix`: inputs, package overlays, formatter, and configuration outputs.
@@ -21,10 +21,10 @@ and `flake.lock` as authoritative if documentation is out of date.
 - `dotfiles/doom.d/`: Doom modules (`init.el`), packages (`packages.el`), and
   behavior (`config.el`); avoid incidental edits to `custom.el`.
 - `dotfiles/pi/`: agent definitions and local extension, prompt, and skill
-  sources; consult its `README.md` when changing their wiring.
-- `dotfiles/hypr/README.md`: desktop helper and workspace behavior.
-- `docs/`: configuration map and operational procedures; keep relevant docs in
-  sync with user-visible changes.
+  sources; consult its `README.org` when changing their wiring.
+- `dotfiles/hypr/README.org`: desktop helper and workspace behavior.
+- `docs/`: configuration map and operational procedures in Org format; keep
+  relevant docs in sync with user-visible changes.
 
 ## Configuration invariants
 
@@ -119,4 +119,4 @@ restarts, compositor reloads, or Doom synchronization unless requested.
 Do not update flake inputs, collect garbage, delete generations, alter disks,
 reset the fingerprint reader, enroll credentials, or change network access as
 an incidental repair. Explain proposed live changes and use the procedures in
-`docs/operations.md` when the user authorizes them.
+`docs/operations.org` when the user authorizes them.

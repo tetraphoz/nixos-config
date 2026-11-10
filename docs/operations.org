@@ -1,0 +1,603 @@
+* Operating this system
+:PROPERTIES:
+:CUSTOM_ID: operating-this-system
+:END:
+Run commands from the repository root (=/etc/nixos= on the configured
+host).
+
+** Validate and apply changes
+:PROPERTIES:
+:CUSTOM_ID: validate-and-apply-changes
+:END:
+#+begin_src sh
+nix fmt
+nix flake check
+nix build .#nixosConfigurations.p52.config.system.build.toplevel --dry-run
+sudo nixos-rebuild test --flake .#p52
+sudo nixos-rebuild switch --flake .#p52
+#+end_src
+
+=test= activates the configuration for the current boot without making
+it the new boot default. After confirming it works, use =switch= to
+make it the current system generation. The =ns= and =nst= Zsh aliases
+run the switch and test commands respectively.
+
+Home Manager is integrated with this NixOS flake, so =nixos-rebuild=
+applies the system and user configurations together; no separate Home
+Manager command is needed. The flake also exposes a standalone =tetra=
+output for independent deployments:
+
+#+begin_src sh
+nix run github:nix-community/home-manager/release-26.05 -- switch --flake .#tetra
+#+end_src
+
+Both configurations include the XMonad and Hyprland modules. NixOS
+controls which sessions Ly offers by enabling their system modules;
+XMonad and Hyprland are enabled on this host.
+
+** Desktop sessions
+:PROPERTIES:
+:CUSTOM_ID: desktop-sessions
+:END:
+XMonad is the default Ly session. Select *Hyprland* in Ly for the
+optional Wayland desktop and the WiVRn/WayVR path. Its user
+configuration is managed alongside the XMonad config by Home
+Manager. Use =nwg-displays= to arrange physical monitors and select
+modes; it saves settings to =~/.config/hypr/monitors.conf=. The P52's
+built-in =eDP-1= panel is always enabled at its preferred mode and
+scale 1 after loading that file, so a saved dock-only profile cannot
+leave the laptop black when undocked. This deliberately overrides
+saved panel settings; external display preferences are preserved.
+Hyprland has a generic preferred-mode fallback, and workspace rules are not
+tied to connector names, so the same session works on the laptop panel
+alone, with the dock/projector, or with runtime headless
+outputs. Hyprland workspace IDs remain globally unique, but project
+workspaces have readable names. =Super+N= opens a searchable picker
+across outputs to switch projects or create one; =Super+Ctrl+N= moves
+the active window to the selected project. Waybar shows named
+workspaces on each output. =Super+Left/Right= cycles workspaces on the
+focused output, while =Super+Shift+Left/Right= moves the active window
+between local workspaces. =Super+W= / =Super+Shift+W= cycles output
+focus; Super+Ctrl+W moves the active window to the next output, with
+spatial =Super+Alt+Arrow= alternatives. Waybar is positioned at the
+bottom and runs as a user service ordered after PipeWire PulseAudio;
+systemd restarts it after a crash and stops it with the Hyprland
+session. Home Manager imports the display environment before starting
+graphical services such as Emacs. Hyprland uses Dwindle tiling, so new
+tiled windows split the workspace; =Super+Space= changes the focused
+split orientation (now preserved), and =Super+H/L= resizes the focused
+tiled window. =Super+Ctrl+Space= opens a per-workspace native layout
+picker; =Super+R= enters repeatable H/J/K/L or arrow resize mode
+(Escape/Return exits). =Super+Escape= resets any
+submap. =Super+comma/period= focuses left/right windows without
+changing workspace navigation. =Super+Ctrl+G= toggles a native tab
+group, =Super+Ctrl+brackets= cycles tabs, and =Super+Alt+G= locks the
+group. =Super+F1= searches the loaded shortcuts without executing
+them. See the [[../dotfiles/hypr/README.org][Hyprland guide]] for
+insertion/removal shortcuts and runtime-layout limitations. The
+Hyprland profile mirrors the main XMonad shortcuts: =Super+Q= reloads
+Hyprland, =Super+Shift+Q= restarts Waybar, and =Super+Shift+C= closes
+a window. =Super+Backspace= toggles the terminal scratchpad,
+=Super+Shift+Y= toggles the ncmpcpp scratchpad, and =Super+Tab= opens
+Pyprland's expose overview. =Super+Alt+C= picks a color with
+hyprpicker; Print saves a region screenshot and Ctrl+Print copies OCR
+text. Hyprsunset applies its configured warm-color profile after 20:30
+local time and restores neutral color at 07:30. Hardware volume,
+mic-mute, and brightness keys use SwayOSD to show their
+changes. Graphical authentication prompts use the shared Polkit agent
+in either session.
+
+*** Application launcher and command runner
+In both sessions, =Super+D= opens Rofi in *Apps* mode and
+=Super+Shift+D= opens *Run* mode. Click the Apps/Run buttons or use
+=Ctrl+Tab= to switch modes. Apps searches desktop entries; Run executes
+commands with arguments. For example, in Run type =pw-jack renoise=
+and press =Ctrl+Return= to execute the exact input rather than the
+selected completion. XMonad also retains Rofi\'s Window mode.
+
+For DAWs that need explicit PipeWire JACK library loading, use
+=pw-jack renoise=, =pw-jack reaper=, or =pw-jack ardour= and select
+JACK in the DAW\'s audio settings. PipeWire JACK support is enabled in
+=hosts/p52/audio.nix=, but an application\'s library search path can
+still require the wrapper. This is independent of the Scarlett\'s
+Default/Pro Audio profile. Desktop entries are not automatically
+prefixed with =pw-jack= by this launcher change. Wofi remains installed
+for Hyprland\'s workspace and other helper menus.
+
+*** Audio playback, EQ and recording
+
+=hosts/p52/audio.nix= requests a fixed 96 kHz graph with a 128-frame
+default quantum (1.33 ms per processing block, not total round-trip latency).
+JACK clients request =128/96000= by default. This is an aggressive recording
+starting point, not a measured guarantee of glitch-free performance.
+Applications can negotiate a different quantum within the configured range.
+Unsupported hardware rates may still require resampling at the device.
+
+96 kHz playback avoids source-to-graph resampling for 96 kHz files; 44.1,
+48 and 88.2 kHz files are resampled. It does not add detail to those files.
+If glitches become intrusive, try 256 or 512 frames in the DAW.
+A per-launch JACK request can be used instead of changing global settings
+(close the existing DAW instance first):
+
+#+begin_src bash
+PIPEWIRE_LATENCY=256/96000 pw-jack reaper
+#+end_src
+
+Check the actual graph clock and per-node quantum/rate/errors during playback
+or recording rather than assuming the configured defaults are in use:
+
+#+begin_src bash
+pw-metadata -n settings 0 && pw-top
+#+end_src
+
+=home/audio.nix= starts EasyEffects in background service mode with the
+graphical session. Do not also enable the application's own autostart.
+No fixed startup preset is imposed: the Scarlett's line/headphone output
+cannot identify which transducer is being used. Device autoload rules remain
+writable and unmanaged. The existing Scarlett rule was observed to select
+=moondrop aria2=; review it in EasyEffects before reconnecting speakers.
+Select Pierre manually for the MR4s, or associate it only if that output is
+used exclusively for speakers.
+
+Six MR4 baseline JSON files are kept in =dotfiles/easyeffects/output/=.
+Home Manager exposes those under
+=~/.local/share/easyeffects-baselines/output/= and copies only missing
+presets into =~/.local/share/easyeffects/output/=. Existing files, symlinks
+and GUI edits are preserved. To reset one preset, first save any desired
+edits, then copy that individual baseline over its writable counterpart.
+See =dotfiles/easyeffects/README.org= for provenance and bass-boost warnings.
+
+For recording, select the physical Scarlett inputs in the DAW, not
+=Easy Effects Source=, unless processed input is intentional. Monitor
+directly through the Scarlett or a direct DAW-to-device route for minimum
+latency. Keep speaker correction out of recorded tracks and exported mixes;
+use it only on the listening path. Disable speaker correction for headphones.
+Do not blindly route every DAW through EasyEffects: its processing adds
+latency beyond the graph quantum.
+
+These settings take effect only after an authorized rebuild/activation and
+audio-service restart or a subsequent boot. Do not restart PipeWire during
+a recording. For the first managed EasyEffects start, close the manually
+launched instance before activation so two owners do not compete.
+
+*** Quest 3 virtual outputs
+:PROPERTIES:
+:CUSTOM_ID: quest-3-virtual-outputs
+:END:
+Breezy Desktop is designed for KDE Plasma/GNOME and supported XR
+glasses; its maintainer has said Quest 3 is not currently
+supported. The Quest setup uses WiVRn with WayVR instead. WayVR
+captures desktop screens for VR but does not create Hyprland
+outputs. Create headless outputs before starting/restarting WayVR,
+then select the desired screens in the portal:
+
+#+begin_src sh
+hypr-virtual-output list
+hypr-virtual-output add VR-1 1920x1080@60 1
+hypr-virtual-output add VR-2 2560x1440@60 1
+hypr-virtual-output remove VR-2
+#+end_src
+
+The helper manages only runtime =VR-*= headless outputs; it does not
+persist them or alter the real monitor layout. Removing an output with
+open workspace windows migrates those windows to remaining outputs;
+the helper warns and asks for confirmation. Move important windows
+first if you need precise placement. Start with one 1080p output, then
+test additional outputs and modes for capture latency, GPU load, and
+Quest streaming quality. WayVR may need its PipeWire screen tokens
+cleared and the software restarted after changing which screens it
+captures.
+
+The X11 idle-lock timer locks after 15 minutes unless a fullscreen
+application or audio playback is active; Hyprland locks after five
+minutes and powers off displays after eight minutes.
+
+*** Caffeine / keep awake
+Click Waybar's =☕ OFF/ON= button or press =Super+Shift+I= in Hyprland
+or XMonad. The command =caffeine toggle= does the same thing;
+=caffeine on=, =caffeine off=, and =caffeine status= are also available.
+There is no AC-specific exception: off restores normal policy on
+both AC and battery.
+
+While enabled, the shared user service inhibits sleep and lid-close
+handling through logind; idle callbacks skip locking, and Hyprland
+also skips idle display power-off. X11's independent DPMS settings
+are unchanged. Manual locking (=Super+Shift+L= or =loginctl
+lock-session=) still works. If sleep is explicitly forced past the
+inhibitor, the usual pre-sleep lock remains in place.
+
+Caffeine is not enabled at boot and does not save state across
+reboots; stopping =graphical-session.target= also stops it. It does
+not unlock an already locked session. Turning it off does not force
+an immediate lock: normal idle timers resume on activity. Other
+applications' inhibitors are unaffected. Do not leave the laptop
+running inside a bag with lid-close inhibition enabled.
+
+*** Weather and automatic location
+Waybar shows current temperature in Celsius and a condition icon
+beside the clock. Hover for apparent temperature, humidity, wind,
+today's high/low and rain probability; click to refresh. Normal
+updates run every 15 minutes, only while Waybar is running.
+
+The widget requests street-level accuracy from GeoClue, waits briefly
+for a fix, and stops/deletes its location client after each lookup.
+The tooltip reports the returned accuracy rather than promising GPS
+precision. beaconDB coverage determines whether Wi-Fi positioning
+is neighborhood/street-level or only a coarse IP estimate. If
+GeoClue fails, the widget explicitly labels Monterrey as a fallback.
+No GPS hardware or continuous movement tracking is enabled.
+
+Privacy: GeoClue sends nearby Wi-Fi access-point identifiers and
+signal data to =https://api.beacondb.net/v1/geolocate=. Data
+contributions (=submitData=) are disabled; that does not disable
+lookup requests. beaconDB's [[https://beacondb.net/privacy][privacy notice]] says lookup bodies
+are not recorded, but HTTP metadata including IP addresses is logged
+for 28 days. Open-Meteo receives coordinates rounded to two decimal
+places (roughly 1 km) for the forecast. The local private cache
+(=~/.cache/waybar-weather/current.json=, mode 0600) stores only the
+latest display data, not coordinates, Wi-Fi identifiers or a
+location history. Cached weather is explicitly marked stale when
+refresh fails and is discarded after six hours.
+
+The GeoClue demo agent provides session integration in these minimal
+desktops. The widget's explicit permission is scoped to tetra's UID
+1000; the NixOS module's default browser pre-authorizations are
+disabled. GeoClue's desktop IDs are not a security boundary against
+other native programs running as the same user. To disable the
+feature, remove =custom/weather= from Waybar and disable
+=services.geoclue2= if nothing else uses it. Standalone Home Manager
+needs a host with matching GeoClue service/permission configuration;
+otherwise weather uses the labelled Monterrey fallback.
+
+Offline helper checks (no real location or network requests):
+
+#+begin_src sh
+python3 tests/test_waybar_weather.py
+#+end_src
+
+The new =dotfiles/waybar/weather.py= must be tracked before a normal
+Git-backed flake rebuild will include it. For an untracked checkout,
+validate with =nix flake check path:/etc/nixos --no-update-lock-file=.
+
+** Nix workflow tools
+:PROPERTIES:
+:CUSTOM_ID: nix-workflow-tools
+:END:
+The developer package set includes:
+
+- =nh= for NixOS rebuild and cleanup workflows.
+- =nix-output-monitor= (=nom=) for readable build output.
+- =nvd= for comparing NixOS generations.
+- =statix= and =deadnix= for Nix linting and unused-code checks.
+- =nix-index= for searching the package database for commands/files.
+- =opentofu= and =hcloud= for Hetzner infrastructure management.
+- =sops= and =age= for encrypted secrets.
+- =nixos-anywhere= for remote NixOS installation; verify the exact server and target disk before using it because installation can repartition or erase it.
+
+=nix fmt= uses the formatter pinned by the flake. =nix flake check= checks the flake outputs; the dry-run build explicitly evaluates the NixOS system output and shows what would be built before switching.
+
+** Terminal quality of life
+:PROPERTIES:
+:CUSTOM_ID: terminal-quality-of-life
+:END:
+After applying the configuration, open a new Zsh terminal for shell
+integrations.
+
+- =y= opens Yazi; quit with =q= to change the shell to the selected
+  directory. Use =Q= to quit without changing directory, or run =yazi=
+  directly to browse without affecting the shell. Existing application
+  openers are preserved.
+- =Ctrl+T= inserts a file selected with fzf, with a syntax-highlighted
+  preview of the first 200 lines. =Ctrl+/= toggles the preview.
+- =Alt+C= selects a directory to enter; =Ctrl+R= retains fuzzy history
+  search. File/directory searches include hidden entries, respect
+  ignore files, and skip =.git=. Ignored build output is intentionally
+  omitted.
+- In Hyprland, click Waybar's CPU or memory indicator to open btop in
+  Kitty; click the network indicator to open saved connection
+  settings.
+
+*** btop NVIDIA monitoring
+:PROPERTIES:
+:CUSTOM_ID: btop-nvidia-monitoring
+:END:
+Run btop as your normal user. It can now locate the active driver's
+NVML library without =sudo=, =nvidia-offload=, or a global
+=LD_LIBRARY_PATH=. Press =5= to toggle the first GPU panel (or enable
+=gpu0= in btop's options); existing layouts and in-app settings remain
+writable. A larger terminal may be needed to display all panels.
+
+If the Quadro is missing, first check driver availability:
+
+#+begin_src sh
+nvidia-smi --query-gpu=name,driver_version,utilization.gpu,memory.used --format=csv
+#+end_src
+
+Use =type -a btop= to check for an older package earlier in
+=PATH=. The managed package uses =cudaSupport = true= specifically to
+add =/run/opengl-driver/lib= to btop's RUNPATH; GPU collection was
+already compiled into the stock package. This covers NVIDIA
+monitoring; it does not grant privileged Intel GPU access.
+
+** Inspection and performance investigations
+:PROPERTIES:
+:CUSTOM_ID: inspection-and-performance-investigations
+:END:
+[[file:nix-tools.org][The Nix tools guide]] covers the new nix-tree,
+nix-inspect, nurl, and default-flake nh integration. Use =nh os build
+-H p52= for a build-only workflow; it is not an activation.
+
+[[file:performance-tuning.org][The P52 performance guide]] records the
+fan/CPU findings, Emacs duplicate-server restart-loop safeguards, and
+a measured approach to =throttled=, CPU undervolting, and minimal
+Quadro/Quest 3 VR. AC remains on performance. =turbostat= is installed
+for supervised diagnostics, but no register-writing tuning service,
+overclock, or weakened fan protection is enabled.
+
+** Updating inputs
+:PROPERTIES:
+:CUSTOM_ID: updating-inputs
+:END:
+#+begin_src sh
+nix flake update
+nix flake check
+sudo nixos-rebuild test --flake .#p52
+#+end_src
+
+Review =flake.lock= changes, especially when updating Nixpkgs: the
+fingerprint, WiVRn, and REAPER overrides intentionally track upstream
+sources and may need adjustment. Once the test activation is
+satisfactory, switch as usual. The =nfu= Zsh alias runs =nix flake
+update= from =/etc/nixos=.
+
+** Rollback and generations
+:PROPERTIES:
+:CUSTOM_ID: rollback-and-generations
+:END:
+If a new generation has problems, select an older generation in the
+boot menu or switch back from a running system:
+
+#+begin_src sh
+sudo nixos-rebuild switch --rollback
+#+end_src
+
+The system keeps up to 10 boot entries and runs weekly garbage
+collection, removing unreferenced store paths older than 30 days. Do
+not expect garbage collection to preserve generations or package paths
+that are no longer rooted.
+
+** Service checks
+:PROPERTIES:
+:CUSTOM_ID: service-checks
+:END:
+*** Tailscale, SSH, Sunshine, and SimpleX
+:PROPERTIES:
+:CUSTOM_ID: tailscale-ssh-sunshine-and-simplex
+:END:
+#+begin_src sh
+sudo tailscale up
+sudo tailscale status
+systemctl status sshd tailscaled
+#+end_src
+
+SSH is key-only on port =2222=. Interactive =ssh= commands in the
+managed Zsh shell use =kitty +kitten ssh=, which makes Kitty's
+=xterm-kitty= terminfo entry available on the remote account when
+needed. For SSH commands launched outside that shell alias, run =kitty
++kitten ssh user@host= or install the Kitty terminfo entry on the
+remote host. Sunshine is intended to be accessed through the tailnet;
+configure its credentials and pair Moonlight clients through its web
+UI after Tailscale is connected. Its streaming ports are allowed only
+on =tailscale0=. The firewall also allows inbound TCP port =45013= for
+SimpleX.
+
+The regular Sunshine host no longer autostarts or retries after a
+crash. After saving work and applying both NixOS and Home Manager
+changes, use the desktop Sunshine launcher or =sunshine-start= *inside
+the graphical session*. This imports only display-session variables
+and starts the single managed =sunshine.service=. The packaged
+competing unit is masked; do not run the raw =sunshine= command to
+bypass the policy. The service uses portal capture on Wayland, X11
+capture on XMonad, and explicitly prefers NVENC with the NVIDIA
+library path available. Existing apps and pairing stay intact.
+
+*This is an unverified workaround, not a confirmed crash fix.* Startup
+itself can probe capture. Read the
+[[file:sunshine-capture.org][Sunshine capture investigation]] first:
+it covers the upstream findings, SHM fallback, effects on WayVR, and a
+saved-work baseline test. Upstream may still select another encoder if
+NVENC fails, even with =encoder=nvenc=; check the journal rather than
+assuming success.
+
+*** P52 Steam 90 Hz (experimental)
+:PROPERTIES:
+:CUSTOM_ID: p52-steam-90-hz-experimental
+:END:
+=home/sunshine-steam90.nix= defines an opt-in user service separate
+from the normal Sunshine host. Its only app is *Steam Big Picture -
+1080p 90 Hz*. *It still uses the crashing direct wlr capture path, not
+the regular host's new portal workaround. Do not retest it with
+unsaved work.* It creates =VR-STEAM-90= at 1920×1080@90, scale 1,
+using the existing =hypr-virtual-output= helper. It does not change
+physical monitor modes. The helper supports both the normal hyprlang
+config and Hyprland's Lua safe mode, and verifies that the requested
+mode was actually applied.
+
+After applying the NixOS/Home Manager configuration, start it from a
+terminal in the current Hyprland session:
+
+#+begin_src sh
+hypr-steam90 start
+#+end_src
+
+The start command checks the current compositor and imports only the
+display session variables into systemd, not arbitrary shell variables
+or credentials. =hypr-steam90 status= also works outside a graphical
+terminal.
+
+- Web UI: =https://100.71.166.0:48190=. Create a new web
+  username/password; this instance deliberately does not reuse the
+  original host's credentials.
+- Manually add =100.71.166.0:48189= in Moonlight, then pair through
+  the new UI. The host name is *P52 Steam 90 Hz*. Custom-port support
+  is required in the Moonlight client; automatic discovery may show
+  the same machine twice.
+- Select *1920×1080, 90 FPS, H.264, HDR off*, initially around 15--20
+  Mbps. The app rejects other resolutions/frame rates rather than
+  silently presenting a lower-rate stream as 90 Hz.
+- The launcher focuses a =steam90= workspace on the virtual display
+  before opening Big Picture. Already-running Steam windows or games
+  can stay on another workspace; move them manually rather than
+  killing an existing game. Failed compositor dispatches abort the
+  launch even if IPC returns exit status zero. Steam starts in a
+  separate transient systemd service, so stopping Sunshine does not
+  kill Steam or its child games. Closing Steam remains a separate
+  action; the launcher never kills an existing Steam process.
+- Use only one host stream at a time: both instances share the same
+  desktop, input devices, audio session, and Steam process. This is
+  not session isolation.
+
+The service binds only the P52's Tailscale IPv4 address and disables
+UPnP. =hosts/p52/networking.nix= allows TCP =48184,48189,48190,48210=
+and UDP =48198,48199,48200,48202,48210= only on =tailscale0=. Source
+edits do not apply firewall rules; a system activation is still
+required. If this machine's Tailscale address changes, update the
+module's bind address and CSRF origin together.
+
+Configuration and the app catalog are Nix-managed, not editable
+through the UI. Private state, separate TLS keys, web credentials,
+pairing state, and logs live under =~/.local/state/sunshine-steam90/=
+with restrictive permissions. NVENC uses =/run/opengl-driver/lib= to
+locate NVIDIA's runtime libraries; no root capture capability is
+granted to this Wayland-only instance.
+
+*Capture remains experimental:* this host previously crashed in
+Hyprland's DMA-BUF screen-sharing path. NVENC initialization and a
+synthetic 1080p/90 encode passed, but they do not establish stable 90
+FPS streaming or game performance. Save work before the first client
+test. The service does not automatically restart after failure, to
+avoid a compositor crash loop.
+
+To stop it (this leaves Steam and the virtual output in place):
+
+#+begin_src sh
+hypr-steam90 stop
+#+end_src
+
+Remove the output separately after moving important windows:
+
+#+begin_src sh
+hypr-virtual-output remove VR-STEAM-90
+#+end_src
+
+The service has no autostart target. Outputs are runtime-only and must
+be recreated by starting the service after a new login. The removal
+helper refuses to remove =VR-STEAM-90= until its service is stopped
+(and also refuses if service state cannot be checked). It still asks
+before removing an occupied output. Do not bypass this guard with
+direct compositor commands during streaming: Sunshine can fall back to
+a physical display when an output disappears. The launch-time check
+does not protect against arbitrary output removal or a compositor
+crash.
+
+=nix flake check --no-update-lock-file= now runs the
+=sunshine-helpers= check: ShellCheck, Bash syntax checks, and Python
+regression tests with all compositor, Steam, and systemd commands
+mocked. It runs safely in a headless Nix sandbox. For a quick direct
+test without touching the desktop:
+
+#+begin_src sh
+python3 dotfiles/hypr/tests/test_steam90.py && shellcheck dotfiles/hypr/steam90 dotfiles/hypr/virtual-output
+#+end_src
+
+New imported files must be tracked for ordinary Git-flake
+evaluation. While working with untracked new files, use a path flake
+to include them without staging or changing dependency pins:
+
+#+begin_src sh
+nix flake check path:/etc/nixos --no-update-lock-file
+#+end_src
+
+*** DNS after Wi-Fi roaming
+:PROPERTIES:
+:CUSTOM_ID: dns-after-wi-fi-roaming
+:END:
+NetworkManager and Tailscale publish per-link DNS to
+systemd-resolved. Migrating from openresolv can restart networking
+services; apply locally, not over your only remote connection. After
+activation, verify that Tailscale uses resolved and publishes its DNS
+server and tailnet domain on =tailscale0=.
+
+Check the link resolvers and an actual lookup after changing APs:
+
+#+begin_src sh
+resolvectl status && resolvectl query example.com && getent ahostsv4 example.com
+#+end_src
+
+=/etc/resolv.conf= should point to
+=/run/systemd/resolve/stub-resolv.conf=. Check =tailscale dns status=
+for MagicDNS configuration, then query a known peer's full MagicDNS
+name and short name. Without a tailnet-wide DNS override, ordinary
+queries should use Wi-Fi's DHCP DNS, not a Tailscale catch-all =~.=
+route. If resolution fails, compare a direct query to the current DHCP
+resolver with the system lookup before toggling Wi-Fi. The previous
+openresolv setup could leave Tailscale reporting =no upstream
+resolvers set, returning SERVFAIL= after a network change.
+
+*** Fingerprint reader
+:PROPERTIES:
+:CUSTOM_ID: fingerprint-reader
+:END:
+The P52's =06cb:009a= Validity reader uses =open-fprintd= plus
+=python-validity=, not the stock libfprint service. Check the backend
+and perform enrollment as the user who will authenticate:
+
+#+begin_src sh
+systemctl status open-fprintd python3-validity
+fprintd-enroll
+fprintd-list "$USER"
+fprintd-verify
+#+end_src
+
+For backend and device logs:
+
+#+begin_src sh
+journalctl -u open-fprintd -u python3-validity -b
+journalctl -k -b | grep -iE 'usb|fprint|validity|synaptics'
+#+end_src
+
+Ly currently uses password authentication; fingerprint authentication
+remains enabled for TTY login, sudo, and polkit. This keeps initial
+graphical login available even if the fingerprint reader is not
+enrolled or its backend is unavailable. Check the generated Ly auth
+stack with =grep '^auth ' /etc/pam.d/ly=; it should include
+=pam_unix.so= and omit =pam_fprintd.so=. If Ly fingerprint login is
+enabled later, retain password (=unixAuth=) authentication as a
+fallback.
+
+*** Media-dependent services
+:PROPERTIES:
+:CUSTOM_ID: media-dependent-services
+:END:
+If Syncthing, MPD, or the audio directory setup fails, first confirm
+=/media= is mounted. Syncthing and the audio setup require the system
+mount. MPD is a user service and cannot require the system manager's
+mount unit; it skips startup when =/media= is unmounted. After
+restoring the mount, start it with =systemctl --user start mpd=.
+
+MPD allows up to 64 MiB per client response (=max_output_buffer_size=,
+expressed in KiB) so large library/queue queries do not hit the default
+8 MiB limit. If clients disconnect during browsing, check
+=journalctl --user -u mpd -b= for =Output buffer is full=. The setting
+lives in =home/tetra.nix=; apply it through the normal rebuild, not by
+editing the generated store-backed MPD configuration.
+
+** Backups
+:PROPERTIES:
+:CUSTOM_ID: backups
+:END:
+Btrfs Snapper snapshots cover the root subvolume only; they are not a
+backup for =/home= or the separate ext4 =/media= filesystem. Syncthing
+is also not a backup because deletions or unwanted changes can
+propagate. Keep independent, preferably off-machine backups of
+important personal, music, and project data.

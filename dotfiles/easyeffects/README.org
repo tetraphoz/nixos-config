@@ -1,0 +1,30 @@
+* EasyEffects output preset baselines
+
+These six MR4 presets are snapshots of the tested local options, not a
+claim that every EQ fits every hardware revision or listening position.
+
+- =Edifier MR4 APO EQ LW 96000Hz= and =Edifier MR4 APO EQ Score 96000Hz=:
+  Maiky76, [[https://www.audiosciencereview.com/forum/index.php?posts/1014112/][ASR post #8]].
+- =Edifier MR4 - Pierre (ASR 162)=:
+  Pierre/Spinorama EQ based on Erin's measurements, as quoted in
+  [[https://www.audiosciencereview.com/forum/index.php?posts/1411793/][post #162]] (2022-11-16 version, not the latest upstream AutoEQ).
+- =Edifier MR4 - Pedro v2 (ASR 276)=:
+  first ten-filter variant from [[https://www.audiosciencereview.com/forum/index.php?posts/2337569/][post #276]].
+- =Edifier MR4 - Pedro Harman Room (ASR 291)=:
+  [[https://www.audiosciencereview.com/forum/index.php?posts/2415313/][post #291]], including its +12 dB boost at 60 Hz.
+- =Edifier MR4 Score + Bass (Monitor Mode)=:
+  local modification of Score with a +1.5 dB low shelf at 90 Hz,
+  Q 0.707, and -5.5 dB input gain. This is the reduced-bass revision.
+
+The preferred listening option at capture time was Pierre. Keep the speakers
+in Monitor mode with neutral physical tone controls when comparing these.
+Start quietly with boosted-bass options; preamp attenuation does not remove
+woofer excursion or amplifier limits when playback volume is increased.
+The reported newer MR4 tuning is not confirmed by purchase date alone.
+
+=home/audio.nix= keeps read-only baselines under
+=~/.local/share/easyeffects-baselines/output/= and seeds missing presets under
+=~/.local/share/easyeffects/output/=. Existing presets and symlinks are never
+overwritten. GUI edits remain writable and are not automatically synced back
+into this repository. To preserve a new tuning, explicitly copy its JSON back
+here. Neither input processing nor device autoload rules are managed.

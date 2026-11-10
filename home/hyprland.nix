@@ -1,9 +1,19 @@
 { config, pkgs, ... }:
 
+let
+  waybarWeather = pkgs.writeShellApplication {
+    name = "waybar-weather";
+    runtimeInputs = [ (pkgs.python3.withPackages (ps: [ ps.dbus-python ])) ];
+    text = ''
+      exec python3 ${../dotfiles/waybar/weather.py} "$@"
+    '';
+  };
+in
 {
   imports = [ ./sunshine-steam90.nix ];
 
   home.packages = with pkgs; [
+    waybarWeather
     waybar
     wofi
     nwg-displays
@@ -25,6 +35,13 @@
     playerctl
     pywal16
   ];
+
+  xdg.desktopEntries."io.github.tetra.WaybarWeather" = {
+    name = "Waybar Weather";
+    exec = "${waybarWeather}/bin/waybar-weather";
+    noDisplay = true;
+    terminal = false;
+  };
 
   systemd.user.services.waybar = {
     Unit = {
@@ -68,12 +85,12 @@
     # Lock after five minutes of inactivity; power off displays three minutes later.
     listener {
       timeout = 300
-      on-timeout = loginctl lock-session
+      on-timeout = caffeine run-if-off loginctl lock-session
     }
 
     listener {
       timeout = 480
-      on-timeout = hyprctl dispatch dpms off
+      on-timeout = caffeine run-if-off hyprctl dispatch dpms off
       on-resume = hyprctl dispatch dpms on
     }
   '';
@@ -196,6 +213,8 @@
     #network,
     #pulseaudio,
     #battery,
+    #custom-caffeine,
+    #custom-weather,
     #tray {
       margin: 5px 3px;
       padding: 0 10px;
@@ -219,6 +238,16 @@
     #battery.critical {
       color: @color1;
       background-color: alpha(@color1, 0.18);
+    }
+
+    #custom-weather.stale,
+    #custom-weather.unavailable {
+      color: alpha(@foreground, 0.58);
+    }
+
+    #custom-caffeine.on {
+      color: @color3;
+      background-color: alpha(@color3, 0.22);
     }
 
     #battery.warning {
@@ -282,12 +311,12 @@
   };
 
   # nwg-displays manages this mutable include outside the Nix store. Seed it
-  # with the preferred mode on first activation; the GUI can then update it.
+  # without connector-specific rules; the main config supplies safe defaults.
   home.activation.initializeHyprlandMonitors = config.lib.dag.entryAfter [ "writeBoundary" ] ''
     HYPR_MONITORS="$HOME/.config/hypr/monitors.conf"
     if [[ ! -v DRY_RUN && ! -e "$HYPR_MONITORS" ]]; then
       mkdir -p "$(dirname "$HYPR_MONITORS")"
-      printf '%s\n' 'monitor = DP-3, 2560x1440@59.95, auto, 1.5' \
+      printf '%s\n' '# Physical monitor preferences managed by nwg-displays.' \
         > "$HYPR_MONITORS"
     fi
   '';

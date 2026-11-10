@@ -28,7 +28,8 @@ xss-lock --transfer-sleep-lock -- slock &
 
 # Lock after 15 minutes of inactivity, except during fullscreen apps or audio playback.
 # PipeWire's PulseAudio compatibility layer lets xidlehook detect active audio.
-xidlehook --not-when-fullscreen --not-when-audio --timer 900 'loginctl lock-session' '' &
+# Caffeine suppresses only idle locking; explicit lock/sleep requests still lock.
+xidlehook --not-when-fullscreen --not-when-audio --timer 900 'caffeine run-if-off loginctl lock-session' '' &
 
 dunst -b &
 

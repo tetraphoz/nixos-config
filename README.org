@@ -23,7 +23,7 @@ It’s set up for a desktop-focused workflow using *Doom Emacs* and *XMonad*, wi
 │   │   └── packages.el
 │   ├── dunst
 │   ├── hypr
-│   │   ├── README.md
+│   │   ├── README.org
 │   │   ├── hyprland.conf
 │   │   ├── hyprsunset.conf
 │   │   ├── pyprland.toml
@@ -48,9 +48,12 @@ It’s set up for a desktop-focused workflow using *Doom Emacs* and *XMonad*, wi
 ├── flake.lock
 ├── README.org
 ├── docs
-│   ├── README.md
-│   ├── configuration.md
-│   └── operations.md
+│   ├── README.org
+│   ├── configuration.org
+│   ├── nix-tools.org
+│   ├── operations.org
+│   ├── performance-tuning.org
+│   └── sunshine-capture.org
 ├── home
 │   ├── hyprland.nix
 │   ├── tetra.nix
@@ -99,7 +102,12 @@ scratchpads and an expose overview; hyprsunset supplies its evening color
 filter, hyprpicker copies colors to the clipboard, and SwayOSD shows
 hardware-control feedback. In the X11 session, the idle-lock
 timer waits 15 minutes and is suppressed while a fullscreen application or
-audio playback is active.
+audio playback is active. =Super+Shift+I= toggles Caffeine in either session;
+Waybar also has a coffee button. While enabled, it blocks automatic locking
+and suspend (including lid closure), regardless of AC/battery power.
+Waybar also shows local weather using GeoClue Wi-Fi positioning and
+Open-Meteo, with a labelled Monterrey fallback; see =docs/operations.org=
+for location-provider privacy and accuracy limits.
 
 *** Fingerprint Authentication
 The ThinkPad P52 exposes a Synaptics Metallica MIS reader with USB ID
@@ -183,9 +191,12 @@ Both the integrated and standalone configurations include the XMonad and
 Hyprland modules and package sets.
 
 *** Remote desktop and private networking
-Sunshine is enabled as a Moonlight host for the active graphical session. Its
-streaming and web UI ports are allowed only on the Tailscale interface, not
-on LAN or public interfaces. After switching, authenticate Tailscale, then
+Sunshine is installed as a manual-start Moonlight host for the active graphical
+session. After saving work, use =sunshine-start= or its desktop launcher; it
+uses portal capture on Wayland and X11 capture on XMonad, without crash retries.
+The Wayland workaround still needs supervised testing: see
+=docs/sunshine-capture.org= before starting it. Its streaming and web UI ports
+are allowed only on the Tailscale interface, not on LAN or public interfaces. After switching, authenticate Tailscale, then
 open Sunshine's web UI through the tailnet to create credentials and pair a
 Moonlight client with this machine's Tailscale address.
 
@@ -201,7 +212,7 @@ your Tailscale tailnet policy. SimpleX Chat Desktop is installed through Home
 Manager, and the host firewall allows inbound TCP port =45013= for SimpleX.
 
 The optional =P52 Steam 90 Hz= host is separate from the regular desktop host.
-See =docs/operations.md= for pairing, =hypr-steam90 start/stop/status=, and the
+See =docs/operations.org= for pairing, =hypr-steam90 start/stop/status=, and the
 experimental capture limitations. Its helper regression tests run as part of
 =nix flake check= without launching desktop applications.
 

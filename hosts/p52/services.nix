@@ -1,8 +1,70 @@
-{ pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 
+let
+  sunshineSession = pkgs.writeShellApplication {
+    name = "sunshine-session";
+    text = ''
+      # Never let automatic backend probing revisit the crashing wlr path.
+      case "''${XDG_SESSION_TYPE:-}" in
+        wayland)
+          if [[ -z ''${WAYLAND_DISPLAY:-} ]]; then
+            echo "Sunshine needs the current Wayland session environment." >&2
+            exit 1
+          fi
+          capture=portal
+          ;;
+        x11)
+          if [[ -z ''${DISPLAY:-} ]]; then
+            echo "Sunshine needs the current X11 display environment." >&2
+            exit 1
+          fi
+          unset WAYLAND_DISPLAY
+          capture=x11
+          ;;
+        *)
+          echo "Start Sunshine using sunshine-start inside the graphical session." >&2
+          exit 1
+          ;;
+      esac
+      # CLI overrides preserve the existing mutable config, apps and pairing.
+      # Prefer NVENC explicitly. Upstream can still fall back after a failed
+      # encoder probe; verify the selected encoder during the supervised test.
+      exec ${lib.getExe config.services.sunshine.package} "capture=$capture" encoder=nvenc system_tray=disabled
+    '';
+  };
+in
 {
   # Firmware updates
   services.fwupd.enable = true;
+
+  # On-demand Wi-Fi positioning for Waybar weather. Lookup requests disclose
+  # nearby access points to beaconDB; do not contribute GPS/network measurements.
+  services.geoclue2 = {
+    enable = true;
+    enableDemoAgent = true;
+    enableWifi = true;
+    enableNmea = false;
+    enable3G = false;
+    enableCDMA = false;
+    enableModemGPS = false;
+    geoProviderUrl = "https://api.beacondb.net/v1/geolocate";
+    submitData = false;
+    appConfig = {
+      "io.github.tetra.WaybarWeather" = {
+        isAllowed = true;
+        isSystem = false;
+        users = [ "1000" ]; # tetra's existing UID
+      };
+      # Enabling weather must not also pre-authorize the module's browsers.
+      firefox.isAllowed = lib.mkForce false;
+      epiphany.isAllowed = lib.mkForce false;
+    };
+  };
 
   # Printing
   services.printing.enable = true;
@@ -13,9 +75,25 @@
     # Sunshine ports are allowed only on tailscale0 in networking.nix.
     openFirewall = false;
 
-    # DRM/KMS capture needs this on the P52's NVIDIA/PRIME setup.
-    capSysAdmin = true;
+    # Capture can begin during encoder probing, before a client connects.
+    autoStart = false;
+    # Portal/X11 capture does not need KMS privileges; avoid a capability
+    # wrapper's secure-loader environment when locating NVIDIA libraries.
+    capSysAdmin = false;
   };
+
+  systemd.user.services.sunshine = {
+    environment.LD_LIBRARY_PATH = "/run/opengl-driver/lib";
+    serviceConfig = {
+      ExecStart = lib.mkForce (lib.getExe sunshineSession);
+      Restart = lib.mkForce "no";
+      UMask = "0077";
+    };
+  };
+
+  # The package also ships a second unit using the same ports and state.
+  # Managed desktop launchers use sunshine.service instead.
+  systemd.user.services."app-dev.lizardbyte.app.Sunshine".enable = false;
 
   # The 06cb:009a reader needs python-validity + open-fprintd, not libfprint.
   services.fprintd = {

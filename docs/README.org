@@ -1,0 +1,28 @@
+* NixOS configuration docs
+:PROPERTIES:
+:CUSTOM_ID: nixos-configuration-docs
+:END:
+This directory documents the flake and the =p52= host. The
+configuration is personal and hardware-specific; use the host modules
+as the source of truth when details here drift.
+
+** Guides
+:PROPERTIES:
+:CUSTOM_ID: guides
+:END:
+- [[file:configuration.org][Configuration map]] --- flake outputs,
+  module responsibilities, packages, and hardware-specific overrides.
+- [[file:operations.org][Operating the system]] --- validate, test,
+  rebuild, update, roll back, and troubleshoot the main services.
+- [[file:nix-tools.org][Nix tools]] --- Awesome Nix findings,
+  closure/config inspection, fetcher maintenance, and nh defaults.
+- [[file:performance-tuning.org][Thermals and minimal VR]] ---
+  measured fan diagnosis, Emacs restart-loop safeguards,
+  throttled/undervolting constraints, and a conservative Quest 3 trial
+  plan.
+- [[file:sunshine-capture.org][Sunshine capture investigation]] ---
+  upstream issue findings, the portal/NVENC workaround, single-service
+  startup, and saved-work testing.
+
+The repository's [[../README.org][README.org]] has a shorter project
+overview and dotfiles notes.

@@ -1,0 +1,210 @@
+* Sunshine / Moonlight XR capture investigation
+:PROPERTIES:
+:CUSTOM_ID: sunshine--moonlight-xr-capture-investigation
+:END:
+** What failed on the P52
+:PROPERTIES:
+:CUSTOM_ID: what-failed-on-the-p52
+:END:
+Two Hyprland crashes reached =Screenshare::copyDmabuf=, EGL fence
+creation, and Intel Mesa's =iris_batch_flush=/abort path. Logs
+included =EGL_BAD_MATCH: createImageFromDmaBufs failed=. The October
+22 incident used the regular Desktop host on DP-4; it was not the
+experimental Steam 90 Hz host. The examined window contained no NVIDIA
+Xid, GPU reset, or OOM evidence.
+
+Separately, Sunshine could not load =libnvidia-encode.so.1=, then
+selected software H.264. Fixing library discovery does *not* fix the
+compositor crash. A second Sunshine launch also collided on port 48010
+after the session loss.
+
+Investigated versions: Sunshine *2026.914.233613*, Hyprland *0.55.4*,
+Aquamarine *0.11.0*, Mesa *26.1.8*, NVIDIA *580.178.04*, and
+xdg-desktop-portal-hyprland (XDPH) *1.3.12*. The graphics pair is
+Intel UHD 630 and a Pascal Quadro P2000 Mobile. These findings are not
+a verified streaming fix.
+
+** Relevant upstream reports
+:PROPERTIES:
+:CUSTOM_ID: relevant-upstream-reports
+:END:
+- [[https://github.com/LizardByte/Sunshine/pull/5699][Sunshine PR
+  #5699]] fixes multi-plane Wayland DMA-BUF export, including Intel
+  CCS failures from
+  [[https://github.com/LizardByte/Sunshine/issues/5663][#5663]]. It
+  merged September 13 and is *already present in the pinned September
+  14 source*. Reapplying it is not a new remedy for these crashes.
+- [[https://github.com/hyprwm/xdg-desktop-portal-hyprland/pull/379][XDPH
+  PR #379]] adds DMA-BUF-to-SHM fallback and =screencopy:force_shm=,
+  specifically relevant to hybrid GPU negotiation. Merged March 5; the
+  option exists in the installed *1.3.12*, not 1.3.11. This is the
+  strongest conservative workaround lead.
+- [[https://github.com/LizardByte/Sunshine/issues/5779][Sunshine
+  #5779]] reports an Intel/Pascal laptop on the same Sunshine and
+  NVIDIA versions. =AQ_NO_MODIFIERS=1= helped *KMS + Intel VA-API*,
+  but the reporter explicitly says it did not solve the separate wlr
+  allocation path. Do not apply it as a blanket Hyprland fix or change
+  every desktop buffer allocation without a test.
+- [[https://github.com/LizardByte/Sunshine/issues/5725][Sunshine
+  #5725]] reports missing Pascal CUDA kernels in the same Sunshine
+  release's Ubuntu build. This differs from our missing-library error,
+  but is a reason not to blindly enable CUDA or adopt a newer toolkit:
+  Pascal needs compatible CUDA compilation targets/toolchain. The
+  cached Nix package can use NVENC without Sunshine's CUDA conversion
+  build; the extra RAM copy is an explicit trade-off.
+- [[https://github.com/hyprwm/Hyprland/issues/13487][Hyprland #13487]]
+  also crashes in =copyDmabuf=, but concerns 0.54.0 and a different
+  assertion. Its closed status does not establish a fix for this
+  Mesa/EGL-fence abort.
+- [[https://github.com/LizardByte/Sunshine/issues/5613][Sunshine
+  #5613]] reports a portal/NVENC DMA-BUF failure after mobile
+  suspend/resume. Portal capture is *not inherently crash-proof*; the
+  negotiated buffer path matters.
+
+The actual client repository is
+[[https://github.com/Gilleece/moonlight-android-xr][Gilleece/moonlight-android-xr]]. Its
+[[https://github.com/Gilleece/moonlight-android-xr/issues/29][issue
+#29]] concerns 120 Hz selecting 75 Hz and was reported fixed in
+*v0.4*. That is a client refresh-rate issue, not evidence of a fix for
+our host compositor crash. No examined Moonlight XR issue establishes
+a client-side remedy for this crash. The client has H.264, HEVC and
+AV1 negotiation paths; this P2000 can encode H.264 and HEVC, *not
+AV1*. Start with H.264, SDR and a modest frame rate, not 90 Hz.
+
+** Prepared declarative workaround
+:PROPERTIES:
+:CUSTOM_ID: prepared-declarative-workaround
+:END:
+=hosts/p52/services.nix= makes the regular host manual-start and
+disables failure retries. Its session wrapper forces *portal capture
+on Wayland* and *X11 capture on XMonad*, rather than probing the
+failing direct wlr backend. It explicitly requests NVENC. *Upstream
+still probes other encoders if the requested encoder fails*, so this
+is not a hard no-software-encoding guarantee; check the selected
+encoder and stop on fallback. The non-privileged service gets
+=/run/opengl-driver/lib= in its library path; =CAP_SYS_ADMIN= is
+removed because neither selected backend needs KMS capture
+privileges. No global CUDA enablement, package pin changes, PRIME
+offload, or Mesa tuning is involved. The existing mutable
+configuration, application list, credentials and pairing state remain
+in place. Capture, encoder and tray settings are CLI overrides;
+changing them in the web UI does not override the service policy.
+
+=home/tetra.nix= installs =sunshine-start= and routes all three
+packaged desktop launcher IDs through =sunshine.service=; alternative
+KWin/terminal launchers are hidden. The competing
+=app-dev.lizardbyte.app.Sunshine.service= is masked. Running the raw
+=sunshine= binary manually still bypasses these safeguards. A
+standalone Home Manager activation supplies only the launcher, *not*
+the NixOS service changes: apply both sides together for this policy.
+
+The pinned Sunshine portal code supports XDPH's ScreenCast-only
+interface. Its PipeWire code avoids CUDA DMA-BUF imports when it
+detects Intel in =/sys/class/drm/card0= or =card1= (the P52 currently
+has NVIDIA card0 / Intel card1), negotiating memory buffers
+instead. XDPH's negotiated SHM path uses =wl_shm= buffers. This is
+source evidence, *not a confirmed runtime negotiation*. Inspect logs
+during a supervised test before treating the workaround as working.
+
+*** Why WayVR is left alone
+:PROPERTIES:
+:CUSTOM_ID: why-wayvr-is-left-alone
+:END:
+WayVR's saved =capture_method = "PipeWire"= means *PipeWire GPU*, not
+ScreenCopy GPU. Its launcher uses NVIDIA offload; that does not move
+Hyprland from Intel to NVIDIA or prove Sunshine will receive identical
+buffers. No WayVR preference, portal token or launcher was changed.
+
+For a more conservative supervised test, XDPH 1.3.12 supports this in
+=~/.config/hypr/xdph.conf= (add it declaratively through
+=home/hyprland.nix=, not by modifying a store-backed live file):
+
+#+begin_src ini
+screencopy {
+    force_shm = 1
+}
+#+end_src
+
+This is *portal-wide*, not Sunshine-specific: it can alter WayVR's
+currently working capture path and add memory copies/CPU cost. It is
+deliberately *not enabled by default*. Loading it requires a fresh
+portal process, preferably a fresh saved-work login; restarting the
+portal interrupts existing shares. The relevant log is =DMA-BUF
+disabled (force_shm), using SHM only=. Even SHM requires compositor
+rendering/readback and is not a guarantee against crashes.
+
+** Supervised test, only after saving work
+:PROPERTIES:
+:CUSTOM_ID: supervised-test-only-after-saving-work
+:END:
+Do not activate or test while an important desktop/VR session is
+running. Starting Sunshine itself can probe capture *before a client
+connects*.
+
+1. Review/apply the NixOS and integrated Home Manager changes in a
+   saved-work window. Prefer a fresh login so no old Sunshine process
+   or environment survives. Check both unit names and ensure the
+   experimental host is stopped; do not kill unidentified processes or
+   reset pairing state to resolve a port collision.
+2. Decide whether to enable the portal-wide SHM diagnostic above,
+   accepting its WayVR trade-off. Do not run WayVR/WiVRn and Sunshine
+   concurrently for the baseline.
+3. From a terminal inside the current graphical session, run
+   =sunshine-start=. Expect a portal chooser on Wayland; select only
+   the intended display. A portal may reuse a previous grant. Check
+   the selected screen instead of assuming that the old DP-4 setting
+   or a saved token guarantees the right monitor.
+4. Inspect the service journal. Require portal capture, memory/SHM
+   buffers and =h264_nvenc=/=hevc_nvenc=; stop if it reports the wlr
+   backend, DMA-BUF import errors, missing NVIDIA libraries or
+   software encoding. Library loading alone does not prove encoder
+   operation or cross-GPU capture stability.
+5. Connect one client at *1080p, 60 FPS, H.264, HDR off*, around
+   15--20 Mbps. Observe encoding latency, host CPU/GPU use and the
+   actually delivered frame rate. Only increase resolution/rate or try
+   HEVC after a stable baseline; test disconnect/reconnect and
+   suspend/resume separately.
+
+Read-only inspection:
+
+#+begin_src sh
+systemctl --user --no-pager status sunshine.service app-dev.lizardbyte.app.Sunshine.service sunshine-steam90.service; journalctl --user -b -u sunshine.service -n 100 --no-pager
+#+end_src
+
+Stop the regular test host:
+
+#+begin_src sh
+systemctl --user stop sunshine.service
+#+end_src
+
+The separate *Steam 90 Hz host still uses =capture = wlr= and remains
+unsafe to retest with unsaved work*. It was not silently changed to
+portal: portal screen selection must be checked before claiming it
+captures only =VR-STEAM-90=. No live portal restart, compositor
+restart, client connection or capture test was performed during this
+investigation. Builds and mocked launcher tests are not streaming
+validation.
+
+** Non-destructive validation
+:PROPERTIES:
+:CUSTOM_ID: non-destructive-validation
+:END:
+Both the NixOS toplevel and standalone Home Manager activation package
+built successfully. The two flake checks, 45 existing helper tests,
+and seven new mocked launcher tests passed. The new tests cover
+backend routing, stale Wayland variables in X11, missing session
+state, the environment allowlist, and refusing to start after an
+import failure. Formatting, ShellCheck, deadnix and whitespace checks
+passed; Statix retained the existing repeated-key warnings, with no
+new diagnostic categories/counts in either changed module. Both NVIDIA
+libraries loaded with the scoped driver path in a loader-only check;
+no encoder or capture was initialized by that check.
+
+After building the two outputs, rerun the new tests from =/etc/nixos=:
+
+#+begin_src sh
+python3 tests/test_sunshine_launchers.py "$(nix eval --raw .#nixosConfigurations.p52.config.systemd.user.services.sunshine.serviceConfig.ExecStart --no-update-lock-file)" "$(nix eval --raw .#homeConfigurations.tetra.config.xdg.desktopEntries --apply 'e: e."dev.lizardbyte.app.Sunshine".exec' --no-update-lock-file)"
+#+end_src
+
+The tests replace Sunshine and systemctl in temporary script copies;
+they never start a real host or change the user service manager.

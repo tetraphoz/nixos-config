@@ -2,7 +2,7 @@
 
 {
   environment.systemPackages = with pkgs; [
-    emacs
+    emacs-pgtk # Native Wayland via GTK; keep aligned with home/tetra.nix.
 
     # Doom dependencies
     git

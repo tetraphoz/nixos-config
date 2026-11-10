@@ -78,7 +78,8 @@
 
     jdk17
     kotlin
-    android-studio
+    # Temporarily disabled: upstream download from edgedl.me.gvt1.com times out.
+    # android-studio
     android-tools
 
     # AI

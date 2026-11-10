@@ -181,8 +181,9 @@ myKeys =
     , ("M-S-f", spawn "librewolf")
     , ("M-S-t", spawn "thunar")
 
-      -- Rofi
-    , ("M-d", spawn "rofi -modi run,drun,window -show drun")
+      -- Rofi: apps and command runner; keep X11 window switching available.
+    , ("M-d", spawn "rofi -modi drun,run,window -show drun")
+    , ("M-S-d", spawn "rofi -modi drun,run,window -show run")
 
       -- Password manager
     , ("M-p", spawn "rofipass")
@@ -195,6 +196,9 @@ myKeys =
 
       -- Lock
     , ("M-S-l", spawn "slock")
+
+      -- Caffeine: toggle automatic lock/suspend inhibition
+    , ("M-S-i", spawn "caffeine toggle")
 
       -- Wallpaper
     , ("M-S-u",

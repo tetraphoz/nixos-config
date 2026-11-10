@@ -4,8 +4,10 @@ configuration {
     show-icons: true;
     cycle: true;
     disable-history: false;
-    modi: "drun";
+    modi: "drun,run";
+    sidebar-mode: true;
     display-drun: "Apps";
+    display-run: "Run";
     drun-display-format: "{name}";
     columns: 1;
 }
@@ -30,7 +32,7 @@ window {
 
 mainbox {
     background-color: transparent;
-    children: [ inputbar, message, listview ];
+    children: [ inputbar, message, listview, mode-switcher ];
     spacing: 10px;
 }
 
@@ -50,7 +52,7 @@ prompt {
 
 entry {
     text-color: @foreground;
-    placeholder: "Search passwords…";
+    placeholder: "Search or enter a command…";
     placeholder-color: @normal-foreground;
 }
 
@@ -81,6 +83,23 @@ element {
 }
 
 element selected {
+    background-color: @selected-normal-background;
+    text-color: @selected-normal-foreground;
+}
+
+mode-switcher {
+    spacing: 8px;
+    background-color: transparent;
+}
+
+button {
+    padding: 8px;
+    border-radius: 8px;
+    background-color: @alternate-normal-background;
+    text-color: @normal-foreground;
+}
+
+button selected {
     background-color: @selected-normal-background;
     text-color: @selected-normal-foreground;
 }

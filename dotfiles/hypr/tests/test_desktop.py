@@ -296,6 +296,27 @@ class Bindings(unittest.TestCase):
         ):
             self.assertIn(("default", mods, key, dispatcher, arg, ""), binds)
 
+    def test_launcher_and_runner(self):
+        config = (HYPR / "hyprland.conf").read_text()
+        self.assertIn("$menu = rofi -show drun", config)
+        binds = config_binds()
+        self.assertIn(("default", ("SUPER",), "d", "exec", "$menu", ""), binds)
+        self.assertIn(("default", ("SHIFT", "SUPER"), "d", "exec",
+                       "rofi -show run", ""), binds)
+
+    def test_monitor_safety_rule_follows_saved_layout(self):
+        config = (HYPR / "hyprland.conf").read_text()
+        # A saved dock-only profile disables eDP-1. The explicit rule after
+        # the include must win; a generic fallback alone cannot re-enable it.
+        include = "source = ~/.config/hypr/monitors.conf"
+        fallback = "monitor = , preferred, auto, 1"
+        panel = "monitor = eDP-1, preferred, auto, 1"
+        self.assertLess(config.index(fallback), config.index(include))
+        self.assertLess(config.index(include), config.index(panel))
+        rules = [line for line in config.splitlines()
+                 if line.startswith("monitor = ")]
+        self.assertEqual(rules, [fallback, panel])
+
     def test_default_and_existing_navigation(self):
         config = (HYPR / "hyprland.conf").read_text()
         self.assertIn("layout = dwindle", config)

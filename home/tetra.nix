@@ -6,6 +6,104 @@
 }:
 
 let
+  caffeine = pkgs.writeShellApplication {
+    name = "caffeine";
+    runtimeInputs = [
+      pkgs.systemd
+      pkgs.util-linux
+      pkgs.libnotify
+    ];
+    text = ''
+      active() { systemctl --user is-active --quiet caffeine.service; }
+
+      case "''${1:-toggle}" in
+        run-if-off)
+          shift
+          (($# > 0)) || exit 2
+          if active; then exit 0; fi
+          exec "$@"
+          ;;
+        status)
+          if active; then echo on; else echo off; fi
+          exit 0
+          ;;
+        waybar)
+          if active; then
+            echo '{"text":"☕ ON","class":"on","tooltip":"Caffeine on: automatic locking and suspend blocked. Click to disable."}'
+          else
+            echo '{"text":"☕ OFF","class":"off","tooltip":"Caffeine off: normal locking and suspend. Click to enable."}'
+          fi
+          exit 0
+          ;;
+        on|off|toggle) ;;
+        *) echo "Usage: caffeine [toggle|on|off|status|waybar|run-if-off COMMAND...]" >&2; exit 2 ;;
+      esac
+
+      # Serialize clicks/shortcuts. The service, not a persistent flag, owns state.
+      exec 9>"''${XDG_RUNTIME_DIR:?}/caffeine.lock"
+      flock 9
+      action="''${1:-toggle}"
+      if [[ $action == toggle ]]; then
+        if active; then action=off; else action=on; fi
+      fi
+      if [[ $action == on ]]; then
+        if ! systemctl --user start caffeine.service; then
+          notify-send -u critical Caffeine "Could not acquire sleep inhibitors; Caffeine is off." || true
+          exit 1
+        fi
+        message="On: automatic locking and suspend blocked (including lid closure)."
+      else
+        systemctl --user stop caffeine.service
+        message="Off: normal locking and suspend restored."
+      fi
+      notify-send Caffeine "$message" || true
+    '';
+  };
+
+  # systemd-inhibit deliberately unsets NOTIFY_SOCKET for its child. Pass it
+  # explicitly so readiness is signalled only after acquiring the logind locks.
+  caffeineHold = pkgs.writeShellScript "caffeine-hold" ''
+    set -eu
+    export NOTIFY_SOCKET="''${1:?Missing notification socket}"
+    ${pkgs.systemd}/bin/systemd-notify --ready
+    exec ${pkgs.coreutils}/bin/sleep infinity
+  '';
+  caffeineStart = pkgs.writeShellScript "caffeine-start" ''
+    set -eu
+    exec ${pkgs.systemd}/bin/systemd-inhibit --what=idle:sleep:handle-lid-switch --who=Caffeine --why=Keep-awake-toggle --mode=block ${caffeineHold} "''${NOTIFY_SOCKET:?Missing notification socket}"
+  '';
+
+  sunshineStart = pkgs.writeShellApplication {
+    name = "sunshine-start";
+    runtimeInputs = [ pkgs.systemd ];
+    text = ''
+      # Import only display-session variables, never the entire shell environment.
+      if [[ -z ''${XDG_SESSION_TYPE:-} ]]; then
+        if [[ -n ''${WAYLAND_DISPLAY:-} ]]; then
+          export XDG_SESSION_TYPE=wayland
+        elif [[ -n ''${DISPLAY:-} ]]; then
+          export XDG_SESSION_TYPE=x11
+        else
+          echo "Start Sunshine inside the graphical session." >&2
+          exit 1
+        fi
+      fi
+      case "$XDG_SESSION_TYPE" in
+        wayland) [[ -n ''${WAYLAND_DISPLAY:-} ]] || exit 1 ;;
+        x11) [[ -n ''${DISPLAY:-} ]] || exit 1 ;;
+        *) echo "Unsupported Sunshine session: $XDG_SESSION_TYPE" >&2; exit 1 ;;
+      esac
+      vars=()
+      for name in DISPLAY WAYLAND_DISPLAY XDG_SESSION_TYPE XDG_CURRENT_DESKTOP HYPRLAND_INSTANCE_SIGNATURE XAUTHORITY; do
+        if [[ -v $name ]]; then
+          vars+=("$name")
+        fi
+      done
+      systemctl --user import-environment "''${vars[@]}"
+      exec systemctl --user start sunshine.service
+    '';
+  };
+
   piExtensionsDir = ../dotfiles/pi/extensions;
   piLocalExtensions =
     let
@@ -79,8 +177,42 @@ let
   };
 in
 {
+  imports = [ ./audio.nix ];
+
   home.username = "tetra";
   home.homeDirectory = "/home/tetra";
+
+  # The package's launchers start independent processes (including a KWin
+  # variant). Keep one service owner and hide the alternative launchers.
+  xdg.desktopEntries =
+    lib.genAttrs
+      [
+        "dev.lizardbyte.app.Sunshine"
+        "dev.lizardbyte.app.Sunshine.terminal"
+        "dev.lizardbyte.app.Sunshine.kwin"
+      ]
+      (name: {
+        name = "Sunshine";
+        comment = "Start the managed Sunshine host (experimental portal capture on Wayland)";
+        exec = lib.getExe sunshineStart;
+        icon = "sunshine";
+        terminal = false;
+        categories = [ "Network" ];
+        noDisplay = name != "dev.lizardbyte.app.Sunshine";
+      })
+    // {
+      renoise = {
+        name = "Renoise";
+        genericName = "Digital Audio Workstation";
+        comment = "Music production and tracker DAW";
+        exec = "renoise %U";
+        terminal = false;
+        categories = [
+          "AudioVideo"
+          "Audio"
+        ];
+      };
+    };
 
   home.sessionPath = [
     "${config.home.homeDirectory}/.local/bin"
@@ -119,7 +251,23 @@ in
     SOUND_FONT_PATH = "/media/audio/samples/soundfonts";
   };
 
+  # Opt-in only: no WantedBy, so Caffeine is off after reboot.
+  systemd.user.services.caffeine = {
+    Unit = {
+      Description = "Caffeine: inhibit automatic locking and suspend";
+      PartOf = [ "graphical-session.target" ];
+    };
+    Service = {
+      Type = "notify";
+      NotifyAccess = "all";
+      ExecStart = "${caffeineStart}";
+      TimeoutStartSec = 10;
+    };
+  };
+
   home.packages = with pkgs; [
+    caffeine
+    sunshineStart
 
     # Terminal
 
@@ -150,7 +298,7 @@ in
 
     # Editors
 
-    emacs
+    emacs-pgtk
     neovim
 
     # Audio
@@ -329,7 +477,7 @@ in
 
   services.emacs = {
     enable = true;
-    package = pkgs.emacs;
+    package = pkgs.emacs-pgtk;
 
     # PGTK needs the graphical session's display environment for new frames.
     startWithUserSession = "graphical";
@@ -378,6 +526,9 @@ in
         path "/tmp/mpd.fifo"
         format "44100:16:2"
       }
+
+      # Allow large library/queue responses without disconnecting clients (KiB).
+      max_output_buffer_size "65536"
 
       auto_update "yes"
       restore_paused "yes"
@@ -440,18 +591,6 @@ in
       { mime = "*/*", use = "open" },
     ]
   '';
-
-  xdg.desktopEntries.renoise = {
-    name = "Renoise";
-    genericName = "Digital Audio Workstation";
-    comment = "Music production and tracker DAW";
-    exec = "renoise %U";
-    terminal = false;
-    categories = [
-      "AudioVideo"
-      "Audio"
-    ];
-  };
 
   home.file.".local/bin/renoise" = {
     executable = true;

@@ -15,6 +15,17 @@
 (setq evil-respect-visual-line-mode t)
 (setq mouse-wheel-scroll-amount '(1 ((shift) . 1) ((control) . nil)))
 (setq mouse-wheel-progressive-speed nil)
+;; Use the built-in handler tested with native Wayland.  Doom's smooth-scroll
+;; module replaces it with ultra-scroll, which disables built-in momentum.
+(use-package! pixel-scroll
+  :hook ((doom-first-input doom-first-file) . pixel-scroll-precision-mode)
+  :init
+  (setq pixel-scroll-precision-use-momentum t
+        pixel-scroll-precision-momentum-seconds 0.25
+        pixel-scroll-precision-momentum-tick (/ 1.0 60)
+        ;; Don't animate discrete mouse-wheel or keyboard/page steps.
+        pixel-scroll-precision-interpolate-mice nil
+        pixel-scroll-precision-interpolate-page nil))
 (setq-default line-spacing 0.15)
 
 ;; Apply a visible pointer to both existing and daemon-created GUI frames.
@@ -50,8 +61,10 @@ value passed only through `set-mouse-color`."
       confirm-kill-emacs nil
       search-default-mode #'char-fold-to-regexp)
 
-;; Start graphical Emacs frames with a transparent background.  Only the
-;; background is transparent; text and UI elements remain fully opaque.
+;; Keep the dark theme visible through slight background transparency.
+;; alpha-background is opacity (100 = opaque); alpha stays at 100 so text
+;; and UI elements are not faded along with the background.
+(defconst my/doom-background-opacity 90)
 (defvar my/doom-transparent-background t)
 
 (defun my/toggle-doom-transparent-background ()
@@ -59,10 +72,10 @@ value passed only through `set-mouse-color`."
   (interactive)
   (setq my/doom-transparent-background
         (not my/doom-transparent-background))
-  (let ((alpha-background (if my/doom-transparent-background 0 100))
-        ;; alpha-background is the precise option, while alpha provides a
-        ;; fallback for X toolkits/compositors that do not honor it reliably.
-        (alpha (if my/doom-transparent-background '(90 . 90) '(100 . 100))))
+  (let ((alpha-background (if my/doom-transparent-background
+                              my/doom-background-opacity
+                            100))
+        (alpha 100))
     (dolist (frame (frame-list))
       (set-frame-parameter frame 'alpha-background alpha-background)
       (set-frame-parameter frame 'alpha alpha))
@@ -79,8 +92,11 @@ value passed only through `set-mouse-color`."
       (assq-delete-all 'alpha-background default-frame-alist))
 (setq default-frame-alist
       (assq-delete-all 'alpha default-frame-alist))
-(push '(alpha-background . 0) default-frame-alist)
-(push '(alpha . (90 . 90)) default-frame-alist)
+(push `(alpha-background . ,(if my/doom-transparent-background
+                               my/doom-background-opacity
+                             100))
+      default-frame-alist)
+(push '(alpha . 100) default-frame-alist)
 
 (map! :leader "t o" #'my/toggle-doom-transparent-background)
 
