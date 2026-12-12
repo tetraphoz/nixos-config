@@ -126,18 +126,9 @@ fprintd-list "$USER"
 fprintd-verify
 #+end_src
 
-The first initialization may need to upload firmware to the sensor. If the
-backend reports that the sensor is in a bad state, stop it and run the
-firmware/reset tools as root before starting it again:
-
-#+begin_src bash
-sudo systemctl stop python3-validity
-sudo validity-sensors-firmware
-sudo python3 /run/current-system/sw/share/python-validity/playground/factory-reset.py
-sudo systemctl start python3-validity
-#+end_src
-
-For troubleshooting, inspect both backend and kernel USB logs:
+The first initialization may upload firmware. If the reader fails, check
+the backend and kernel logs before considering any reset. A factory reset
+can erase enrollments and is not a routine recovery step.
 
 #+begin_src bash
 journalctl -u open-fprintd -u python3-validity -b

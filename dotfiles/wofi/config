@@ -1,8 +1,10 @@
-# Match Rofi's drun launcher dimensions and usage.
+# Use the same palette for Wofi's helper menus as for Rofi.
+colors=/home/tetra/.cache/wal/colors
 show=drun
 prompt=Apps
 width=42%
 lines=9
+dynamic_lines=true
 columns=1
 location=center
 matching=fuzzy

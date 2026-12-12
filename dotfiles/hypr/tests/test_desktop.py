@@ -59,7 +59,13 @@ if command == "wofi":
         out.write(json.dumps({"args": args, "input": sys.stdin.read()}) + "\n")
     print(state.get("selection", "master"), end="")
     sys.exit(state.get("wofi_exit", 0))
-if args == ["monitors", "-j"]:
+if args in (["workspaces", "-j"], ["activewindow", "-j"]):
+    reply = state[args[0]]
+    code = 0
+elif args[:1] == ["dispatch"]:
+    reply = "ok"
+    code = 0
+elif args == ["monitors", "-j"]:
     replies = state["monitors"]
     index = state.get("monitor_index", 0)
     reply = replies[min(index, len(replies) - 1)]
@@ -106,6 +112,20 @@ class Helpers(unittest.TestCase):
         self.writes = [call for call in self.calls if call[0] == "hyprctl" and call[1] != "monitors"
                        and call[1] != "binds"]
         return result
+
+    def test_workspace_move_requires_original_window(self):
+        for window in ({}, {"address": "0x0"}, {"address": "0xa,other"}):
+            with self.subTest(window=window):
+                self.state["activewindow"] = window
+                self.assertNotEqual(self.run_helper("workspace", "move").returncode, 0)
+                self.assertEqual(self.calls, [["hyprctl", "activewindow", "-j"]])
+
+    def test_workspace_move_rejects_extra_selector(self):
+        self.state.update(activewindow={"address": "0xabc"},
+                          workspaces=[dict(id=-1337, name="dev,other", monitor="DP-1", windows=1)],
+                          selection="dev,other  [DP-1, 1 windows]")
+        self.assertNotEqual(self.run_helper("workspace", "move").returncode, 0)
+        self.assertFalse(any(call[:2] == ["hyprctl", "dispatch"] for call in self.calls))
 
     def test_scoped_layouts(self):
         for name, workspace_id, target in [("dev", -1337, "name:dev"),

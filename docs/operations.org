@@ -31,6 +31,9 @@ output for independent deployments:
 nix run github:nix-community/home-manager/release-26.05 -- switch --flake .#tetra
 #+end_src
 
+=nix flake check= runs the mocked desktop, Caffeine, Sunshine, and
+weather tests without contacting a live session or location provider.
+
 Both configurations include the XMonad and Hyprland modules. NixOS
 controls which sessions Ly offers by enabling their system modules;
 XMonad and Hyprland are enabled on this host.
@@ -54,7 +57,7 @@ alone, with the dock/projector, or with runtime headless
 outputs. Hyprland workspace IDs remain globally unique, but project
 workspaces have readable names. =Super+N= opens a searchable picker
 across outputs to switch projects or create one; =Super+Ctrl+N= moves
-the active window to the selected project. Waybar shows named
+the window focused when the picker opened to the selected project. Waybar shows named
 workspaces on each output. =Super+Left/Right= cycles workspaces on the
 focused output, while =Super+Shift+Left/Right= moves the active window
 between local workspaces. =Super+W= / =Super+Shift+W= cycles output
@@ -87,6 +90,20 @@ mic-mute, and brightness keys use SwayOSD to show their
 changes. Graphical authentication prompts use the shared Polkit agent
 in either session.
 
+*** Desktop appearance
+Use =Super+Shift+U= in either session to choose a random wallpaper and
+regenerate Pywal colors, including the Dunst and Rofi templates. Existing
+cache files are not replaced by a rebuild. After changing templates, run
+the shortcut once and use =dunstctl reload= if X11 notifications still use
+the previous style. To keep the current wallpaper instead, re-run =wal=
+with its image path and =-n=.
+
+In XMonad, click the CPU, RAM or temperature readout to open btop.
+In Hyprland, hover over the clock for a calendar, scroll to browse
+months and right-click to toggle the year view. Hover over LAN for
+the address. The clock and focused workspace use the same highlight
+in both sessions.
+
 *** Application launcher and command runner
 In both sessions, =Super+D= opens Rofi in *Apps* mode and
 =Super+Shift+D= opens *Run* mode. Click the Apps/Run buttons or use
@@ -103,6 +120,12 @@ still require the wrapper. This is independent of the Scarlett\'s
 Default/Pro Audio profile. Desktop entries are not automatically
 prefixed with =pw-jack= by this launcher change. Wofi remains installed
 for Hyprland\'s workspace and other helper menus.
+
+=Super+P= runs =rofipass= in both desktops. Existing installations in
+=~/.local/bin= take precedence and are no longer edited on activation.
+On a fresh install the profile provides a wrapper for Nixpkgs' =rofi-pass=
+(X11 or Wayland), which has a different menu and shortcuts. Check
+=command -v rofipass= to see which launcher is in use.
 
 *** Audio playback, EQ and recording
 
@@ -584,6 +607,11 @@ If Syncthing, MPD, or the audio directory setup fails, first confirm
 mount. MPD is a user service and cannot require the system manager's
 mount unit; it skips startup when =/media= is unmounted. After
 restoring the mount, start it with =systemctl --user start mpd=.
+
+The audio setup runs as =tetra=, not root. On a replacement disk,
+ensure =tetra= can create or write =/media/audio= on the mounted
+filesystem. Setup preserves existing files and permissions. It redirects
+old Nix store soundfont links to the current system profile.
 
 MPD allows up to 64 MiB per client response (=max_output_buffer_size=,
 expressed in KiB) so large library/queue queries do not hit the default

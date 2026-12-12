@@ -14,6 +14,7 @@
 
   outputs =
     {
+      self,
       nixpkgs,
       home-manager,
       pi,
@@ -21,6 +22,12 @@
     }:
     let
       system = "x86_64-linux";
+      homeModules = [
+        pi.homeModules.default
+        ./home/tetra.nix
+        ./home/xmonad.nix
+        ./home/hyprland.nix
+      ];
       overlays = [
         pi.overlays.default
 
@@ -152,6 +159,29 @@
 
       # Desktop commands are mocked: safe to run in a headless Nix sandbox.
       checks.${system} = {
+        session-helpers =
+          let
+            host = self.nixosConfigurations.p52.config;
+            home = self.homeConfigurations.tetra.config;
+            caffeine = pkgs.lib.findSingle (
+              p: p.name or "" == "caffeine"
+            ) (throw "missing caffeine") (throw "duplicate caffeine") home.home.packages;
+            caffeineStart = pkgs.lib.head home.systemd.user.services.caffeine.Service.ExecStart;
+            sunshineSession = host.systemd.user.services.sunshine.serviceConfig.ExecStart;
+            sunshineStart = home.xdg.desktopEntries."dev.lizardbyte.app.Sunshine".exec;
+          in
+          pkgs.runCommand "session-helper-tests" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+            python3 ${./tests/test_caffeine.py} ${pkgs.lib.getExe caffeine}
+            python3 ${./tests/test_caffeine_readiness.py} ${caffeineStart}
+            python3 ${./tests/test_sunshine_launchers.py} ${sunshineSession} ${sunshineStart}
+
+            mkdir -p tests dotfiles/waybar
+            cp ${./tests/test_waybar_weather.py} tests/test_waybar_weather.py
+            cp ${./dotfiles/waybar/weather.py} dotfiles/waybar/weather.py
+            python3 tests/test_waybar_weather.py
+            touch "$out"
+          '';
+
         sunshine-helpers =
           pkgs.runCommand "sunshine-helper-tests"
             {
@@ -198,17 +228,11 @@
           home-manager.nixosModules.home-manager
 
           {
-            home-manager.useGlobalPkgs = true;
-            home-manager.useUserPackages = true;
-            home-manager.backupFileExtension = "hm-backup";
-
-            home-manager.users.tetra = {
-              imports = [
-                pi.homeModules.default
-                ./home/tetra.nix
-                ./home/xmonad.nix
-                ./home/hyprland.nix
-              ];
+            home-manager = {
+              useGlobalPkgs = true;
+              useUserPackages = true;
+              backupFileExtension = "hm-backup";
+              users.tetra.imports = homeModules;
             };
           }
 
@@ -221,12 +245,7 @@
       # Keep both window-manager setups active in the standalone output too.
       homeConfigurations.tetra = home-manager.lib.homeManagerConfiguration {
         inherit pkgs;
-        modules = [
-          pi.homeModules.default
-          ./home/tetra.nix
-          ./home/xmonad.nix
-          ./home/hyprland.nix
-        ];
+        modules = homeModules;
       };
     };
 }

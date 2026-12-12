@@ -18,6 +18,8 @@ import unittest
 class ReadinessTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        if not hasattr(cls, "source"):
+            raise unittest.SkipTest("Run nix flake check to supply the built scripts")
         cls.temp = tempfile.TemporaryDirectory(prefix="caffeine-readiness-")
         cls.addClassCleanup(cls.temp.cleanup)
         cls.root = Path(cls.temp.name)

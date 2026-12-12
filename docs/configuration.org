@@ -67,6 +67,14 @@ installs the pinned =pi-intercom= extension, its bundled skill, and
 CLI. Pi sessions use its automatically managed local broker for 1:1
 coordination.
 
+Both desktops use IBM Plex, Numix Circle icons and an apricot focus
+color drawn from Ly's warm palette. Pywal still colors the terminal,
+launchers, notifications and Waybar. The Rofi template exports colors
+only; the layout lives in =dotfiles/rofi/config.rasi=. Picker rows use
+a fixed dark-on-apricot selection so a muted wallpaper cannot hide focus.
+Xmobar shows the focused title, layout, centered clock and clickable
+system metrics. Waybar groups hardware and device controls separately.
+
 The Hyprland profile installs Waybar, Wofi, =nwg-displays=, and
 Wayland utilities, and includes =dotfiles/hypr/hyprland.conf=, which
 uses the Dwindle tiling layout by default so new tiled windows split
@@ -172,7 +180,7 @@ Several services depend on =/media= being mounted:
 
 - Syncthing stores its data under =/media/syncthing=.
 - MPD reads =/media/music=; its user service skips startup if =/media= is not mounted.
-- The audio-library setup service creates project, sample, plug-in, and preset directories under =/media/audio=.
+- The audio-library setup service runs as =tetra= and creates missing project, sample, plug-in, and preset directories under =/media/audio= without resetting existing permissions.
 
 The setup exposes user plug-ins from =/media/audio= alongside Nix-managed plug-ins. Home Manager sets the corresponding VST, VST3, CLAP, LV2, LADSPA, and DSSI search paths.
 

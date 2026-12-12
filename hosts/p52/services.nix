@@ -144,21 +144,12 @@ in
     };
   };
 
-  # Reinitialize the sensor across suspend/resume.
+  # systemd-suspend.service runs after sleep.target but before suspend.target.
+  # Ordering only against suspend.target races the actual sleep operation.
   systemd.services.open-fprintd-suspend = {
     description = "Reset fingerprint backend before suspend";
-    before = [
-      "suspend.target"
-      "hibernate.target"
-      "hybrid-sleep.target"
-      "suspend-then-hibernate.target"
-    ];
-    wantedBy = [
-      "suspend.target"
-      "hibernate.target"
-      "hybrid-sleep.target"
-      "suspend-then-hibernate.target"
-    ];
+    before = [ "sleep.target" ];
+    wantedBy = [ "sleep.target" ];
     serviceConfig = {
       Type = "oneshot";
       ExecStart = "${pkgs.open-fprintd-p52}/lib/open-fprintd/suspend.py";

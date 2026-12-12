@@ -1,83 +1,55 @@
 Config {
     overrideRedirect = True,
-
-    font = "Cozette 12",
-
-    bgColor = "#111111",
-    fgColor = "#bbbbbb",
-
-    position = Bottom,
+    position = BottomSize C 100 34,
+    font = "IBM Plex Sans Medium 10",
+    additionalFonts = ["IBM Plex Mono Medium 10", "IBM Plex Sans Bold 11"],
+    bgColor = "#1b131e",
+    fgColor = "#f5e9e0",
+    border = TopB,
+    borderColor = "#493344",
+    borderWidth = 1,
 
     commands = [
-
-        -- CPU
         Run Cpu
-            [ "-t", "CPU: <total>%"
-            , "-L", "10"
-            , "-H", "80"
-            , "--low", "#88aa88"
-            , "--normal", "#d8a657"
-            , "--high", "#cc6666"
-            ] 10,
-
-        -- Temperature
-        Run CoreTemp
-            [ "--template", "Temp: <core0>°C"
-            , "--Low", "50"
-            , "--High", "80"
-            , "--low", "#88aa88"
-            , "--normal", "#d8a657"
-            , "--high", "#cc6666"
-            ] 15,
-
-        -- Memory
-        Run Memory
-            [ "--template", "RAM: <usedratio>%"
-            , "--Low", "30"
-            , "--High", "80"
-            , "--low", "#88aa88"
-            , "--normal", "#d8a657"
-            , "--high", "#cc6666"
-            ] 10,
-
-        -- Battery
-        Run Battery
-            [ "--template", "Bat: <left>%"
-            , "--Low", "20"
-            , "--High", "80"
-            , "--low", "#cc6666"
-            , "--normal", "#d8a657"
-            , "--high", "#88aa88"
-
-            , "--"
-            , "-o", "<left>% <timeleft>"
-            , "-O", "<fc=#d8a657>AC</fc>"
-            , "-i", "<fc=#88aa88>Full</fc>"
+            [ "-t", "CPU  <fn=1><total>%</fn>"
+            , "-H", "80", "--high", "#ff786b"
             ] 30,
 
-        -- Music
+        Run CoreTemp
+            [ "-t", "TEMP  <fn=1><core0>°C</fn>"
+            , "-H", "85", "--high", "#ff786b"
+            ] 50,
+
+        Run Memory
+            [ "-t", "RAM  <fn=1><usedratio>%</fn>"
+            , "-H", "85", "--high", "#ff786b"
+            ] 50,
+
+        Run Battery
+            [ "-t", "<acstatus>"
+            , "-L", "20", "-H", "80"
+            , "--low", "#ff786b", "--high", "#a5dbc0"
+            , "--"
+            , "-o", "BAT  <fn=1><left>%  <timeleft></fn>"
+            , "-O", "<fc=#ffad76>AC</fc>  <fn=1><left>%</fn>"
+            , "-i", "<fc=#a5dbc0>FULL</fc>"
+            ] 100,
+
         Run MPD
             [ "-t", "<state> <artist> — <title>"
-            , "--"
-            , "-P", "▶"
-            , "-Z", "⏸"
-            , "-S", "■"
-            ] 5,
+            , "-M", "32", "-e", ""
+            , "--", "-P", "▶", "-Z", "Ⅱ", "-S", "■"
+            ] 10,
 
-        -- Clock
         Run Date
-            "<fc=#8be9fd>%a %Y-%m-%d</fc>  %H:%M"
-            "date"
-            10,
+            "%a  %d %b    <fc=#241522,#ffad76><fn=2>  %H:%M  </fn></fc>"
+            "date" 100,
 
-        -- XMonad workspace/title information
         Run XMonadLog
     ],
 
     sepChar = "%",
-
     alignSep = "}{",
-
     template =
-        " %XMonadLog% }{ %mpd%  |  CPU %cpu%  |  %coretemp%  |  %memory%  |  %battery%  |  %date% "
+        "   %XMonadLog% }%date%{ <fc=#cfb9d2>%mpd%</fc>      <action=`kitty --class btop -e btop`>%cpu%    %memory%    %coretemp%</action>     <fc=#705967>/</fc>     %battery%   "
 }

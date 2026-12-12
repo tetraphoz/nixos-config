@@ -1,72 +1,57 @@
-/* Match dotfiles/rofi/config.rasi; colors come from pywal's shared cache. */
+/* Wofi reads the Pywal palette from the colors file in config. */
 * {
     font-family: "IBM Plex Sans";
-    font-size: 14px;
+    font-size: 16px;
 }
 
 window {
     background-color: --wofi-color0;
     color: --wofi-color7;
-    border: 1px solid --wofi-color2;
-    border-radius: 14px;
+    border: 1px solid --wofi-color6;
+    border-radius: 16px;
 }
 
 #outer-box {
-    padding: 16px;
+    padding: 14px;
 }
 
 #input {
-    margin: 0 0 10px 0;
-    padding: 10px 12px;
+    margin: 0 0 10px;
+    padding: 9px 12px 15px;
     color: --wofi-color7;
-    background-color: --wofi-color0;
-    border: 1px solid --wofi-color2;
-    border-radius: 10px;
+    caret-color: #ffad76;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid rgba(255,255,255,0.14);
+    border-radius: 0;
     box-shadow: none;
 }
 
-#input:focus {
-    box-shadow: none;
-}
-
-#scroll {
-    margin: 0;
-    background-color: transparent;
-}
-
-#inner-box {
-    padding: 0;
-    background-color: transparent;
+#scroll, #inner-box, scrollbar {
+    background: transparent;
 }
 
 #entry {
-    margin: 2px 0;
-    padding: 9px 11px;
+    margin: 1px 0;
+    padding: 9px 12px;
     color: --wofi-color7;
-    background-color: transparent;
-    border-radius: 8px;
+    border-radius: 9px;
 }
 
 #entry:selected {
-    color: --wofi-color7;
-    background-color: --wofi-color2;
+    background: #ffad76;
 }
 
 #text {
-    color: inherit;
-    margin-left: 2px;
-}
-
-#text:selected {
     color: --wofi-color7;
 }
 
-scrollbar {
-    background-color: transparent;
+#text:selected {
+    color: #241522;
 }
 
 scrollbar slider {
     min-width: 4px;
-    background-color: --wofi-color2;
+    background: --wofi-color6;
     border-radius: 4px;
 }

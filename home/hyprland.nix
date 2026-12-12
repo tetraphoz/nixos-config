@@ -98,7 +98,7 @@ in
   xdg.configFile."hypr/hyprlock.conf".text = ''
     background {
       monitor =
-      color = rgba(150816ff)
+      color = rgba(1b131eff)
     }
 
     label {
@@ -130,13 +130,13 @@ in
       dots_size = 0.22
       dots_spacing = 0.35
       dots_center = true
-      outer_color = rgba(ff8a3dff)
+      outer_color = rgba(ffad76ff)
       inner_color = rgba(211522ff)
       font_color = rgba(ffe7c2ff)
       fade_on_empty = false
       placeholder_text = <i>Enter password</i>
       check_color = rgba(70c090ff)
-      fail_color = rgba(e85d1aff)
+      fail_color = rgba(ff786bff)
       fail_text = <i>Authentication failed</i>
       rounding = 12
       position = 0, -36
@@ -150,116 +150,132 @@ in
     mkdir -p "$out"
     cp ${../dotfiles/waybar/config} "$out/config"
     cat > "$out/style.css" <<'EOF'
-    @import url("/home/tetra/.cache/wal/colors-waybar.css");
+    @import url("${config.home.homeDirectory}/.cache/wal/colors-waybar.css");
+
+    /* Keep the wallpaper tint, but use stable colors for focus and alerts. */
+    @define-color base mix(#1b131e, @background, 0.55);
+    @define-color surface mix(@base, @color6, 0.18);
+    @define-color text mix(#fff1df, @foreground, 0.35);
+    @define-color quiet mix(@base, @text, 0.73);
+    @define-color ember #ffad76;
+    @define-color ink #241522;
 
     * {
       border: none;
       border-radius: 0;
-      font-family: "IBM Plex Sans", "Font Awesome 7 Free";
+      font-family: "IBM Plex Sans", "Font Awesome 7 Free", "Font Awesome 7 Brands";
       font-size: 13px;
       min-height: 0;
     }
 
     window#waybar {
-      background-color: alpha(@background, 0.94);
-      color: @foreground;
-      border-top: 1px solid alpha(@color2, 0.75);
+      background: @base;
+      color: @text;
+      border-top: 1px solid mix(@base, @color6, 0.4);
     }
 
     tooltip {
-      background-color: @background;
-      color: @foreground;
-      border: 1px solid @color2;
+      background: @base;
+      border: 1px solid @color6;
       border-radius: 10px;
+    }
+
+    tooltip label {
+      color: @text;
+      padding: 5px;
     }
 
     #workspaces {
-      margin: 4px 6px;
-      padding: 2px;
-      background-color: alpha(@background, 0.72);
-      border-radius: 10px;
+      margin: 5px 6px;
     }
 
     #workspaces button {
-      min-width: 24px;
-      padding: 0 9px;
-      color: alpha(@foreground, 0.72);
-      border-radius: 8px;
-      transition: background-color 160ms ease, color 160ms ease;
-    }
-
-    #workspaces button:hover {
-      background-color: alpha(@color2, 0.24);
+      background: transparent;
       box-shadow: none;
+      text-shadow: none;
+      min-width: 16px;
+      margin: 0 1px;
+      padding: 0 9px;
+      color: @quiet;
+      border-radius: 7px;
+      transition: background-color 120ms ease, color 120ms ease;
     }
 
-    #workspaces button.active {
-      color: @foreground;
-      background-color: alpha(@color2, 0.38);
-      border-bottom: 2px solid @color2;
+    #workspaces button:hover, #workspaces button.visible {
+      background-color: @surface;
+      color: @text;
+    }
+
+    #workspaces button.active, #submap {
+      background-color: @ember;
+      color: @ink;
+      font-weight: bold;
     }
 
     #window {
-      margin-left: 8px;
-      color: alpha(@foreground, 0.82);
+      margin: 0 8px;
+      color: @quiet;
     }
 
-    #clock,
-    #mpris,
-    #backlight,
-    #cpu,
-    #memory,
-    #temperature,
-    #network,
-    #pulseaudio,
-    #battery,
-    #custom-caffeine,
-    #custom-weather,
-    #tray {
+    #clock, #custom-weather, #hardware, #controls, #custom-caffeine,
+    #mpris, #tray, #submap {
       margin: 5px 3px;
-      padding: 0 10px;
-      background-color: alpha(@background, 0.72);
-      border-radius: 9px;
+      padding: 0 9px;
+      border-radius: 7px;
     }
 
     #clock {
-      padding: 0 14px;
-      color: @foreground;
-      background-color: alpha(@color2, 0.22);
-      font-weight: 600;
+      background-color: @ember;
+      color: @ink;
+      font-weight: 500;
+      font-size: 14px;
+      padding: 0 12px;
     }
 
-    #mpris {
-      color: @foreground;
-      background-color: alpha(@color5, 0.18);
+    #custom-weather, #mpris {
+      color: @text;
+      font-weight: 500;
     }
 
-    #temperature.critical,
-    #battery.critical {
-      color: @color1;
-      background-color: alpha(@color1, 0.18);
+    #hardware, #controls {
+      background-color: @surface;
+      padding: 0 2px;
     }
 
-    #custom-weather.stale,
-    #custom-weather.unavailable {
-      color: alpha(@foreground, 0.58);
+    #backlight, #cpu, #memory, #temperature, #network, #pulseaudio, #battery {
+      padding: 0 7px;
+      border-radius: 6px;
+      font-feature-settings: "tnum";
     }
 
-    #custom-caffeine.on {
-      color: @color3;
-      background-color: alpha(@color3, 0.22);
+    #cpu:hover, #memory:hover, #network:hover, #pulseaudio:hover,
+    #custom-caffeine:hover, #custom-weather:hover, #mpris:hover {
+      background-color: alpha(@text, 0.12);
     }
 
-    #battery.warning {
-      color: @color3;
+    #battery.charging, #battery.plugged {
+      color: #a5dbc0;
     }
 
-    #pulseaudio.muted {
-      color: alpha(@foreground, 0.58);
+    #custom-caffeine.on, #battery.warning:not(.charging) {
+      color: #ffca86;
+      background-color: #4a2e25;
+    }
+
+    #workspaces button.urgent, #network.disconnected,
+    #temperature.critical, #battery.critical:not(.charging) {
+      background-color: #ff786b;
+      color: @ink;
+      font-weight: bold;
+    }
+
+    #custom-caffeine.off, #mpris.paused, #pulseaudio.muted,
+    #custom-weather.stale, #custom-weather.unavailable {
+      color: @quiet;
     }
 
     #tray {
-      padding: 0 8px;
+      padding: 0 6px;
     }
     EOF
   '';

@@ -1,7 +1,7 @@
 {
   "layer": "top",
   "position": "bottom",
-  "height": 36,
+  "height": 38,
   "spacing": 0,
   "modules-left": [
     "hyprland/workspaces",
@@ -13,39 +13,56 @@
   ],
   "modules-right": [
     "mpris",
-    "backlight",
-    "cpu",
-    "memory",
-    "temperature",
-    "network",
-    "pulseaudio",
-    "battery",
+    "group/hardware",
+    "group/controls",
     "custom/caffeine",
     "tray"
   ],
+  "group/hardware": {
+    "orientation": "horizontal",
+    "modules": ["cpu", "memory", "temperature"]
+  },
+  "group/controls": {
+    "orientation": "horizontal",
+    "modules": ["backlight", "network", "pulseaudio", "battery"]
+  },
   "hyprland/workspaces": {
     "disable-scroll": true,
     "all-outputs": false,
     "format": "{name}"
   },
   "hyprland/window": {
-    "max-length": 48,
+    "max-length": 38,
     "separate-outputs": true
   },
   "clock": {
-    "format": "  {:%a %d %b  %H:%M}",
-    "tooltip-format": "{:%A, %d %B %Y\\n%H:%M:%S}",
+    "format": "{:%a  %d %b   %H:%M}",
+    "tooltip-format": "<tt>{calendar}</tt>",
+    "calendar": {
+      "mode": "month",
+      "mode-mon-col": 3,
+      "on-scroll": 1,
+      "format": {
+        "months": "<b>{}</b>",
+        "today": "<span color='#ffad76'><b><u>{}</u></b></span>"
+      }
+    },
+    "actions": {
+      "on-click-right": "mode",
+      "on-scroll-up": "shift_up",
+      "on-scroll-down": "shift_down"
+    },
     "interval": 30
   },
   "mpris": {
     "format": "{player_icon}  {artist} — {title}",
-    "format-paused": "{player_icon}  {artist} — {title}",
+    "format-paused": "  {artist} — {title}",
     "player-icons": {
       "default": "♫",
       "spotify": "",
       "mpv": ""
     },
-    "max-length": 36,
+    "max-length": 24,
     "tooltip-format": "{player} · {artist} — {title}",
     "on-click": "playerctl play-pause",
     "on-click-right": "playerctl next",
@@ -94,9 +111,10 @@
   "network": {
     "interval": 5,
     "format-wifi": "  {signalStrength}%",
-    "format-ethernet": "  {ipaddr}",
+    "format-ethernet": "  LAN",
     "format-disconnected": "  Offline",
-    "tooltip-format": "{ifname}: {ipaddr}/{cidr} · {essid} ({signalStrength}%)",
+    "tooltip-format-wifi": "{essid}  ·  {signalStrength}%\n{ifname}  ·  {ipaddr}/{cidr}",
+    "tooltip-format-ethernet": "{ifname}  ·  {ipaddr}/{cidr}",
     "on-click": "nm-connection-editor"
   },
   "pulseaudio": {
@@ -116,5 +134,9 @@
     "format-plugged": "  {capacity}%",
     "format-icons": ["", "", "", "", ""],
     "tooltip-format": "Battery: {capacity}% · {time} remaining"
+  },
+  "tray": {
+    "icon-size": 17,
+    "spacing": 7
   }
 }

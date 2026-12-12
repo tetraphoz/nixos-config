@@ -8,7 +8,6 @@ import System.Exit (exitSuccess)
 import XMonad.Util.Cursor
 import XMonad.Util.EZConfig (additionalKeysP)
 import XMonad.Util.NamedScratchpad
-import XMonad.Util.Loggers
 
 -- Layouts
 import XMonad.Layout.Spacing
@@ -60,9 +59,9 @@ myConfig = def
     { terminal           = "kitty"
     , modMask            = mod4Mask
 
-    , normalBorderColor  = color6
-    , focusedBorderColor = color1
-    , borderWidth        = 3
+    , normalBorderColor  = background
+    , focusedBorderColor = ember
+    , borderWidth        = 2
 
     , startupHook =
         setWMName "LG3D"
@@ -350,78 +349,28 @@ myLayout =
 -- XMOBAR
 ------------------------------------------------------------------------
 
+-- Match Ly and the launcher even when the wallpaper palette is very muted.
+ember, ink, cream, muted :: String
+ember = "#ffad76"
+ink   = "#241522"
+cream = "#f5e9e0"
+muted = "#ae9fae"
+
 myXmobarPP :: PP
 myXmobarPP =
     def
-        { ppSep             = separator " / "
+        { ppSep             = xmobarColor "#705967" "" "    /    "
+        , ppWsSep           = " "
+        , ppCurrent         = xmobarColor ink ember . wrap "  " "  "
+        , ppVisible         = xmobarColor ember "" . pad
+        , ppHidden          = xmobarColor cream "" . pad
+        , ppHiddenNoWindows = xmobarColor muted "" . pad
+        , ppUrgent          = xmobarColor ink "#ff786b" . pad
+        , ppLayout          = xmobarColor muted ""
+        -- One bounded title leaves room for the center clock on the panel.
         , ppTitleSanitize   = xmobarStrip
-
-        , ppCurrent =
-            wrap " " ""
-            . xmobarBorder "Top" "#8be9fd" 2
-
-        , ppHidden =
-            hidden . wrap " " ""
-
-        , ppHiddenNoWindows =
-            loHidden . wrap " " ""
-
-        , ppUrgent =
-            urgent . wrap (urgent "!") (urgent "!")
-
-        , ppOrder =
-            myOrder
-
-        , ppExtras =
-            [logTitles formatFocused formatUnfocused]
+        , ppTitle           = xmobarColor cream "" . xmobarRaw . shorten 42
         }
-
-    where
-
-        myOrder [ws, l, _, wins] =
-            [ws, l, wins]
-
-        formatFocused =
-            wrap (separator "[") (separator "]")
-            . focused
-            . ppWindow
-
-        formatUnfocused =
-            wrap (separator "[") (separator "]")
-            . unfocused
-            . ppWindow
-
-
-ppWindow :: String -> String
-ppWindow =
-    xmobarRaw
-    . (\w -> if null w then "untitled" else w)
-    . shorten 30
-
-
-title, separator, hidden, loHidden,
-    urgent, focused, unfocused :: String -> String
-
-title =
-    xmobarColor color0 ""
-
-separator =
-    xmobarColor color2 ""
-
-hidden =
-    xmobarColor color6 ""
-
-loHidden =
-    xmobarColor color1 ""
-
-urgent =
-    xmobarColor color5 ""
-
-focused =
-    xmobarColor color6 ""
-
-unfocused =
-    xmobarColor color7 ""
 
 
 ------------------------------------------------------------------------
@@ -480,12 +429,13 @@ myXPConfig =
 
         , bgColor          = background
         , fgColor          = foreground
-        , fgHLight         = background
-        , bgHLight         = color6
-        , borderColor      = background
+        , fgHLight         = ink
+        , bgHLight         = ember
+        , borderColor      = ember
 
         , alwaysHighlight  = True
-        , font             = "Tamzen 8"
+        , font             = "xft:IBM Plex Sans:size=12"
+        , height           = 36
         }
 
 

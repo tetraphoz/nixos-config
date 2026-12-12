@@ -51,7 +51,9 @@ config is in =dotfiles/waybar/=; the shared palette is generated at
   active window, clock, MPRIS, brightness, CPU/memory/temperature,
   network, audio, battery, and tray. A systemd user service starts it
   after PipeWire PulseAudio and restarts it after crashes. It stops
-  when the Hyprland session ends.
+  when the Hyprland session ends. Hover over the clock for a calendar,
+  scroll to browse it, or right-click for the year. CPU, RAM and
+  temperature share a panel beside the device controls.
 - *Weather* beside the clock updates every 15 minutes with GeoClue
   Wi-Fi positioning (beaconDB) and Open-Meteo forecasts; click to
   refresh. Hover shows location accuracy or the explicit Monterrey

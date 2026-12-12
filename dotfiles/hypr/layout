@@ -33,7 +33,7 @@ workspace() {
 before=$(workspace) || fail 'Cannot identify a safe regular workspace.'
 name=$(jq -r '.name' <<<"$before")
 selection=$(printf '%s\n' dwindle master scrolling | wofi --dmenu \
-  --prompt="Layout: $name" --define=allow_markup=false --define=allow_images=false) || exit 0
+  --prompt="Layout: $name" --lines=3 --width=480 --define=allow_markup=false --define=allow_images=false) || exit 0
 [[ -n $selection ]] || exit 0
 case "$selection" in
   dwindle|master|scrolling) ;;

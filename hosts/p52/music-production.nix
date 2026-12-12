@@ -1,6 +1,7 @@
 { pkgs, ... }:
 
 {
+  environment.pathsToLink = [ "/share/soundfonts" ];
   environment.systemPackages = with pkgs; [
 
     # DAWs
@@ -80,54 +81,77 @@
   systemd.services.audio-library-setup = {
     description = "Create the audio production library layout";
     wantedBy = [ "multi-user.target" ];
-    unitConfig.RequiresMountsFor = [ "/media" ];
+    unitConfig = {
+      RequiresMountsFor = [ "/media" ];
+      ConditionPathIsMountPoint = "/media";
+    };
     serviceConfig = {
       Type = "oneshot";
       RemainAfterExit = true;
+      # The library is user-writable. Never follow its links as root.
+      User = "tetra";
+      Group = "users";
+      WorkingDirectory = "/media";
+      UMask = "0002";
+      ProtectSystem = "strict";
+      ReadWritePaths = [ "/media" ];
+      ProtectHome = true;
     };
     script = ''
-            install -d -o tetra -g users -m 0775 \
-              /media/audio \
-              /media/audio/projects \
-              /media/audio/projects/ardour \
-              /media/audio/projects/reaper \
-              /media/audio/recordings \
-              /media/audio/renders \
-              /media/audio/stems \
-              /media/audio/midi \
-              /media/audio/samples \
-              /media/audio/samples/drums \
-              /media/audio/samples/field-recordings \
-              /media/audio/samples/instruments \
-              /media/audio/samples/loops \
-              /media/audio/samples/one-shots \
-              /media/audio/samples/sfz \
-              /media/audio/samples/soundfonts \
-              /media/audio/presets \
-              /media/audio/presets/cardinal \
-              /media/audio/presets/dexed \
-              /media/audio/presets/surge-xt \
-              /media/audio/presets/vital \
-              /media/audio/impulse-responses \
-              /media/audio/vst \
-              /media/audio/vst3 \
-              /media/audio/clap \
-              /media/audio/lv2 \
-              /media/audio/ladspa \
-              /media/audio/dssi \
-              /media/audio/vst-windows
+      mkdir -p \
+        audio \
+        audio/projects \
+        audio/projects/ardour \
+        audio/projects/reaper \
+        audio/recordings \
+        audio/renders \
+        audio/stems \
+        audio/midi \
+        audio/samples \
+        audio/samples/drums \
+        audio/samples/field-recordings \
+        audio/samples/instruments \
+        audio/samples/loops \
+        audio/samples/one-shots \
+        audio/samples/sfz \
+        audio/samples/soundfonts \
+        audio/presets \
+        audio/presets/cardinal \
+        audio/presets/dexed \
+        audio/presets/surge-xt \
+        audio/presets/vital \
+        audio/impulse-responses \
+        audio/vst \
+        audio/vst3 \
+        audio/clap \
+        audio/lv2 \
+        audio/ladspa \
+        audio/dssi \
+        audio/vst-windows
 
-            # Keep redistributable factory soundfonts visible in one predictable
-            # location without copying them out of the Nix store.
-            ln -sfn ${pkgs.soundfont-fluid}/share/soundfonts/FluidR3_GM2-2.sf2 \
-              /media/audio/samples/soundfonts/FluidR3_GM2-2.sf2
-            ln -sfn ${pkgs.soundfont-generaluser-gs}/share/soundfonts/GeneralUser-GS.sf2 \
-              /media/audio/samples/soundfonts/GeneralUser-GS.sf2
-            ln -sfn ${pkgs.soundfont-ydp-grand}/share/soundfonts/YDP-GrandPiano.sf2 \
-              /media/audio/samples/soundfonts/YDP-GrandPiano.sf2
+      # Use stable generation paths so package updates don't need to replace
+      # links on the media drive. Never take over an existing user bank.
+      link_if_absent() {
+        if [[ ! -e "$2" && ! -L "$2" ]]; then
+          ln -sT -- "$1" "$2"
+        fi
+      }
+      link_soundfont() {
+        local font=$1 package=$2
+        local dest="audio/samples/soundfonts/$font"
+        local source="/run/current-system/sw/share/soundfonts/$font"
+        # Migrate only links made by the old setup, including broken ones.
+        case "$(readlink -- "$dest" || true)" in
+          /nix/store/*-"$package"-*/share/soundfonts/"$font") ln -sfT -- "$source" "$dest" ;;
+          *) link_if_absent "$source" "$dest" ;;
+        esac
+      }
+      link_soundfont FluidR3_GM2-2.sf2 Fluid
+      link_soundfont GeneralUser-GS.sf2 soundfont-generaluser-gs
+      link_soundfont YDP-GrandPiano.sf2 ydp-grand
 
-            if [ ! -e /media/audio/README.md ]; then
-              cat > /media/audio/README.md <<'EOF'
+            if [[ ! -e audio/README.md && ! -L audio/README.md ]]; then
+              cat > audio/README.md <<'EOF'
       # Audio library
 
       - `projects/` — Ardour and Reaper sessions
@@ -147,7 +171,6 @@
           yabridgectl add /media/audio/vst-windows
           yabridgectl sync
       EOF
-              chown tetra:users /media/audio/README.md
             fi
     '';
   };

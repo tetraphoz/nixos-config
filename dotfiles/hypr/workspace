@@ -13,6 +13,13 @@ case "$action" in
   *) usage ;;
 esac
 
+# The picker takes focus. Bind moves to the original window, not whichever one
+# happens to have focus when the picker closes.
+if [[ $action == move ]]; then
+  address=$(hyprctl activewindow -j | jq -er '.address // empty')
+  [[ $address =~ ^0x[0-9a-fA-F]+$ && $address != 0x0 ]] || exit 1
+fi
+
 # Show named project workspaces and any existing numeric workspaces while
 # ignoring scratchpads. Names we create are deliberately shell/IPC-safe.
 workspaces=$(hyprctl workspaces -j)
@@ -58,6 +65,8 @@ else
 fi
 
 if [[ $action == move ]]; then
-  hyprctl dispatch movetoworkspace "$target"
+  # A comma in an externally named workspace would introduce another selector.
+  [[ $target != *,* ]] || exit 1
+  exec hyprctl dispatch movetoworkspace "$target,address:$address"
 fi
 hyprctl dispatch workspace "$target"

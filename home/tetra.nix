@@ -281,8 +281,8 @@ in
     piIntercom
 
     # Shared notifications
-
     dunst
+    adwaita-icon-theme-legacy # Numix inherits these fallback icons.
 
     # Browsers
 
@@ -348,6 +348,14 @@ in
     # Security
 
     keepassxc
+    # Existing ~/.local/bin/rofipass takes precedence. On fresh installs use
+    # the pinned backend for this session, without cloning code at activation.
+    (pkgs.writeShellScriptBin "rofipass" ''
+      if [[ ''${XDG_SESSION_TYPE:-} == wayland ]]; then
+        exec ${lib.getExe pkgs.rofi-pass-wayland} "$@"
+      fi
+      exec ${lib.getExe pkgs.rofi-pass} "$@"
+    '')
 
     # Misc
 
@@ -361,6 +369,11 @@ in
     theme = {
       name = "Colloid-Dark";
       package = pkgs.colloid-gtk-theme;
+    };
+
+    iconTheme = {
+      name = "Numix-Circle";
+      package = pkgs.numix-icon-theme-circle;
     };
 
     gtk3.extraConfig = {
@@ -599,39 +612,6 @@ in
       exec "${config.home.homeDirectory}/Applications/Renoise/renoise" "$@"
     '';
   };
-
-  home.activation.installRofipass = config.lib.dag.entryAfter [ "writeBoundary" ] ''
-    if [[ ! -v DRY_RUN ]]; then
-      ROFIPASS_DIR="$HOME/.local/share/rofipass"
-      ROFIPASS_BIN="$HOME/.local/bin/rofipass"
-
-      if [ ! -d "$ROFIPASS_DIR/.git" ]; then
-        mkdir -p "$(dirname "$ROFIPASS_DIR")"
-        if ! ${pkgs.git}/bin/git clone \
-          https://codeberg.org/aocoronel/rofipass \
-          "$ROFIPASS_DIR"; then
-          echo "warning: rofipass could not be downloaded; continuing without it" >&2
-        fi
-      fi
-
-      if [ -f "$ROFIPASS_DIR/src/rofipass" ]; then
-        # Remove the fixed upstream width so the Rasi theme controls geometry,
-        # and match rofipass's markup colors to the desktop palette.
-        ${pkgs.gnused}/bin/sed -i \
-          -e 's/ -width 1000//g' \
-          -e 's/help_color="#7c5cff"/help_color="#FFB36B"/' \
-          -e 's/div_color="#334433"/div_color="#76616F"/' \
-          -e 's/label="#f067fc"/label="#FFE7C2"/' \
-          "$ROFIPASS_DIR/src/rofipass"
-      fi
-
-      if [ -x "$ROFIPASS_DIR/src/rofipass" ]; then
-        mkdir -p "$(dirname "$ROFIPASS_BIN")"
-        chmod 700 "$ROFIPASS_DIR/src/rofipass"
-        ln -sfn "$ROFIPASS_DIR/src/rofipass" "$ROFIPASS_BIN"
-      fi
-    fi
-  '';
 
   home.stateVersion = "26.05";
 }

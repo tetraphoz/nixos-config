@@ -1,115 +1,140 @@
-/* Shared Rofi theme; colors are regenerated alongside each wallpaper by pywal. */
+/* Wallpaper surfaces, with a fixed high-contrast focus pair shared with Ly. */
 configuration {
-    font: "IBM Plex Sans 14";
+    font: "IBM Plex Sans 13";
     show-icons: true;
+    icon-theme: "Numix-Circle";
     cycle: true;
     disable-history: false;
     modi: "drun,run";
     sidebar-mode: true;
     display-drun: "Apps";
     display-run: "Run";
+    display-window: "Windows";
     drun-display-format: "{name}";
     columns: 1;
 }
 
-@import "~/.cache/wal/colors-rofi-dark.rasi"
+* {
+    background: #1b131e;
+    foreground: #f5e9e0;
+    accent: #654952;
+}
+
+?import "~/.cache/wal/colors-rofi-dark.rasi"
 
 * {
-    background-color: @background;
+    ember: #ffad76;
+    ink: #241522;
+    muted: #bbaeb5;
+    background-color: transparent;
     text-color: @foreground;
-    spacing: 8px;
+    spacing: 0px;
 }
 
 window {
-    width: 42%;
+    width: calc( 90% min 680px );
     location: center;
     border: 1px;
-    border-color: @selected-normal-background;
-    border-radius: 14px;
+    border-color: @accent;
+    border-radius: 16px;
     background-color: @background;
-    padding: 16px;
+    padding: 14px;
 }
 
 mainbox {
-    background-color: transparent;
     children: [ inputbar, message, listview, mode-switcher ];
     spacing: 10px;
 }
 
 inputbar {
-    background-color: @alternate-normal-background;
-    border: 1px;
-    border-color: @selected-normal-background;
-    border-radius: 10px;
-    padding: 10px 12px;
-    children: [ prompt, entry ];
-    spacing: 10px;
+    padding: 9px 12px 15px;
+    border: 0px 0px 1px;
+    border-color: #ffffff24;
+    children: [ prompt, entry, num-filtered-rows, textbox-slash, num-rows ];
+    spacing: 5px;
 }
 
 prompt {
-    text-color: @selected-normal-background;
+    font: "IBM Plex Sans Bold 13";
+    text-color: @ember;
+    margin: 0px 10px 0px 0px;
 }
 
 entry {
-    text-color: @foreground;
-    placeholder: "Search or enter a command…";
-    placeholder-color: @normal-foreground;
+    placeholder: "Type to search…";
+    placeholder-color: @muted;
+    cursor-color: @ember;
+    vertical-align: 0.5;
+}
+
+num-filtered-rows, num-rows, textbox-slash {
+    font: "IBM Plex Mono 10";
+    text-color: @muted;
+    vertical-align: 0.5;
+    expand: false;
+}
+
+textbox-slash {
+    str: "/";
 }
 
 message {
-    background-color: @background;
     border: 0px;
-    padding: 4px 2px;
-}
-
-textbox {
-    text-color: @normal-foreground;
+    padding: 2px 12px;
 }
 
 listview {
     columns: 1;
     lines: 9;
     fixed-height: false;
-    scrollbar: true;
-    spacing: 4px;
-    background-color: transparent;
+    scrollbar: false;
+    spacing: 2px;
+    border: 0px;
+    padding: 0px;
 }
 
 element {
-    padding: 9px 11px;
-    border-radius: 8px;
+    padding: 8px 12px;
+    spacing: 13px;
+    border-radius: 9px;
+    cursor: pointer;
+}
+
+element normal.normal, element alternate.normal,
+element normal.active, element alternate.active {
     background-color: transparent;
-    text-color: @normal-foreground;
+    text-color: @foreground;
 }
 
-element selected {
-    background-color: @selected-normal-background;
-    text-color: @selected-normal-foreground;
+element selected, element selected.normal, element selected.active, element selected.urgent {
+    background-color: @ember;
+    text-color: @ink;
 }
 
-mode-switcher {
-    spacing: 8px;
+element-text, element-icon {
     background-color: transparent;
-}
-
-button {
-    padding: 8px;
-    border-radius: 8px;
-    background-color: @alternate-normal-background;
-    text-color: @normal-foreground;
-}
-
-button selected {
-    background-color: @selected-normal-background;
-    text-color: @selected-normal-foreground;
+    text-color: inherit;
+    vertical-align: 0.5;
+    highlight: bold underline;
+    cursor: inherit;
 }
 
 element-icon {
-    size: 24px;
+    size: 25px;
 }
 
-scrollbar {
-    width: 4px;
-    background-color: transparent;
-    handle-color: @selected-normal-background;
+mode-switcher {
+    spacing: 6px;
+}
+
+button {
+    padding: 7px;
+    border-radius: 8px;
+    text-color: @muted;
+    cursor: pointer;
+}
+
+button selected {
+    background-color: #ffad7620;
+    text-color: @ember;
 }
