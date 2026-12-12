@@ -47,6 +47,9 @@ config is in =dotfiles/waybar/=; the shared palette is generated at
 :PROPERTIES:
 :CUSTOM_ID: components
 :END:
+- *Orbit* (=Super+F2=) opens the project and collection launcher.
+  =Super+F3= opens Tape studio. Both are also available in XMonad;
+  see [[../../docs/operations.org#orbit][Orbit and Ember]].
 - *Waybar* is the bottom status bar. Its modules include workspaces,
   active window, clock, MPRIS, brightness, CPU/memory/temperature,
   network, audio, battery, and tray. A systemd user service starts it

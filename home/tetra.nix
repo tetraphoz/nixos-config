@@ -177,7 +177,10 @@ let
   };
 in
 {
-  imports = [ ./audio.nix ];
+  imports = [
+    ./audio.nix
+    ./orbit.nix
+  ];
 
   home.username = "tetra";
   home.homeDirectory = "/home/tetra";

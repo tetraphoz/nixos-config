@@ -131,6 +131,15 @@ for setup and the unresolved capture-crash caveat. The flake's
 =checks.x86_64-linux.sunshine-helpers= runs lint and mocked regression
 tests; it does not start a compositor or verify real streaming.
 
+** Orbit and Ember
+=home/orbit.nix= installs the shared launchers, Fastfetch profile,
+Xournal++, draw.io and scrcpy. =dotfiles/orbit/orbit.py= owns the
+on-demand collection roots and application choices. =proof.py= renders
+photo contact sheets. =studio.py= handles exports and PipeWire metadata,
+and =groove.py= synthesizes audio and writes MIDI, REAPER and SFZ files.
+=tests/test_orbit.py= exercises the toolkit on synthetic fixtures in
+=nix flake check=. See [[file:operations.org#orbit][Orbit and Ember]].
+
 ** Terminal tools
 :PROPERTIES:
 :CUSTOM_ID: terminal-tools

@@ -90,6 +90,62 @@ mic-mute, and brightness keys use SwayOSD to show their
 changes. Graphical authentication prompts use the shared Polkit agent
 in either session.
 
+*** Orbit and Ember
+:PROPERTIES:
+:CUSTOM_ID: orbit
+:END:
+=Super+F2= opens Orbit on XMonad or Hyprland. Type to filter; Escape
+cancels. =Super+F3= goes straight to Tape studio. Each collection can
+also be opened from the terminal:
+
+| Command        | What it opens |
+|----------------+---------------|
+| =orbit code=   | Git projects: Doom Dired, Kitty, Yazi or Thunar. |
+| =orbit study=  | University/work notes, PDFs, Xournal++ notebooks, draw.io diagrams and TeX. |
+| =orbit shelf=  | PDF, EPUB and DjVu files across the book collections. |
+| =orbit rolls=  | Choose a photo folder, then a 16-frame contact sheet, darktable or Thunar. |
+| =orbit cinema= | Choose a video for MPV. |
+| =orbit play=   | Steam, Prism, Moonlight, WiVRn dashboard or scrcpy without device audio. |
+| =orbit studio= | DAWs via pw-jack, saved projects, qpwgraph, pw-top and offline rendering. |
+| =fetch=        | Fastfetch cassette with hardware, session and audio clock policy. |
+
+The lists are local, generated only when requested. Orbit does not
+maintain a search database, import a photo library, or run project
+commands while scanning. Missing =/media= collections are skipped.
+Contact sheets prefer a JPEG companion for a matching RAW file,
+otherwise use an embedded preview via ExifTool. =NO PREVIEW= does
+not mean a damaged negative. Close sxiv with =q= to discard the
+temporary sheet. Opening an editor or darktable is a separate action;
+those programs can write their usual histories, catalogs or sidecars.
+Only use scrcpy with a device you have already authorized for ADB.
+
+*** Make a loop without a DAW
+#+begin_src sh
+studio status
+studio sketch --key D --bpm 96 --seed 52
+studio flip "/path/to/one-bar-loop.wav" --slices 16 --bpm 96 --seed 52
+#+end_src
+
+Each render gets a fresh directory inside =/media/audio/projects/Ember=.
+For a portable export, add =--out ~/new-session= (the folder must not
+exist; its parent must exist). No microphone, playback, DAW or live
+graph change is involved. =studio status= reports PipeWire metadata
+and the theoretical time for one block; use =pw-top= for running nodes.
+
+- =sketch= synthesizes eight bars in a minor key. Listen to =Preview.wav=,
+  open =Ember.rpp= or import Kick, Snap, Dust, Sub, Felt and Glass at
+  bar one. Don't also mix in Preview. The six stereo WAVs share a gain
+  and a sample clock (96 kHz, 24-bit); keep them beside the project.
+  =Ember.mid= contains the editable notes, not the sounds or delay.
+  =Session.txt= records the seed. Omit =--seed= for a fresh variation.
+- =flip= divides a mono or stereo loop (0.1–120 seconds, 8–384 kHz)
+  into 8, 16, 32 or 64 equal slices with short edge fades. Load
+  =Chop.sfz= in sfizz; the pads start at MIDI note 36. Drag =Grid.mid=
+  or =Flip.mid= onto its track for ordered or shuffled sixteenth notes.
+  This retriggers the original audio, not time stretching: match the
+  source BPM and use 16 slices per bar for a straight reconstruction.
+  The input is untouched.
+
 *** Desktop appearance
 Use =Super+Shift+U= in either session to choose a random wallpaper and
 regenerate Pywal colors, including the Dunst and Rofi templates. Existing

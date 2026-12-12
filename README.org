@@ -109,6 +109,13 @@ Waybar also shows local weather using GeoClue Wi-Fi positioning and
 Open-Meteo, with a labelled Monterrey fallback; see =docs/operations.org=
 for location-provider privacy and accuracy limits.
 
+*** Orbit and Ember
+Press =Super+F2= for projects, coursework, books, photo contact sheets,
+video, games and audio. =Super+F3= opens Tape studio directly. Run
+=fetch= for the cassette-style system card or =studio sketch= for an
+original eight-bar session with WAV stems, MIDI and a REAPER project.
+See [[file:docs/operations.org#orbit][Orbit and Ember]] for controls and export paths.
+
 *** Fingerprint Authentication
 The ThinkPad P52 exposes a Synaptics Metallica MIS reader with USB ID
 =06cb:009a=. This is a Validity protocol device and is *not* supported by the

@@ -181,6 +181,8 @@ myKeys =
     , ("M-S-t", spawn "thunar")
 
       -- Rofi: apps and command runner; keep X11 window switching available.
+    , ("M-<F2>", spawn "orbit")
+    , ("M-<F3>", spawn "orbit studio")
     , ("M-d", spawn "rofi -modi drun,run,window -show drun")
     , ("M-S-d", spawn "rofi -modi drun,run,window -show run")
 

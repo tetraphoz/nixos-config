@@ -159,6 +159,25 @@
 
       # Desktop commands are mocked: safe to run in a headless Nix sandbox.
       checks.${system} = {
+        orbit =
+          let
+            python = pkgs.python3.withPackages (
+              ps: with ps; [
+                numpy
+                soundfile
+                mido
+                pillow
+              ]
+            );
+          in
+          pkgs.runCommand "orbit-tests" { } ''
+            export PYTHONPATH=${./dotfiles/orbit}
+            export ORBIT_FONTS=${pkgs.ibm-plex}/share/fonts/opentype
+            export OPENBLAS_NUM_THREADS=1
+            ${python}/bin/python3 -B ${./tests/test_orbit.py}
+            touch "$out"
+          '';
+
         session-helpers =
           let
             host = self.nixosConfigurations.p52.config;
