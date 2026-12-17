@@ -5,6 +5,10 @@
 (package! aidermacs)
 (package! agent-shell
   :recipe (:host github :repo "xenodium/agent-shell"))
+(package! posframe)
+(package! agent-shell-hq
+  :recipe (:host github :repo "SreenivasVRao/agent-shell-hq" :files ("*.el" "icons"))
+  :pin "2e195c9f913c09a9170b64af129d2154837a7977")
 (package! evil-owl
   :recipe (:host github :repo "mamapanda/evil-owl"))
 (package! platformio-mode)

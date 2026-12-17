@@ -184,6 +184,7 @@ value passed only through `set-mouse-color`."
 (defconst my/org-trash-file (expand-file-name "trash.org" my/org-root-dir))
 (defconst my/org-bibliography-file (expand-file-name "biblio.bib" my/org-root-dir))
 (defconst my/org-journal-dir (expand-file-name "journal/" my/org-root-dir))
+(defconst my/org-autolith-file (expand-file-name "~/.local/share/autolith/tasks.org"))
 
 (defun my/org-agenda-skip-if-in-section (section)
   "Skip the current subtree when it lives under SECTION."
@@ -251,6 +252,9 @@ value passed only through `set-mouse-color`."
           ("l" "Inbox / link" entry
            (file+headline ,my/org-inbox-file "Links")
            "* %?\n%U\n%a\n")
+          ("u" "Autolith / tarea" entry
+           (file ,my/org-autolith-file)
+           "* TODO %?\n%U\n%i\n")
           ("d" "Diario de sueños" entry
            (file+datetree "/media/sync/roam/20250918133306-suenos.org")
            "* %U\n%?"))
@@ -273,6 +277,9 @@ value passed only through `set-mouse-color`."
             (tags "STATUS=\"active\""
                   ((org-agenda-files (list ,my/org-projects-file))
                    (org-agenda-overriding-header "Proyectos activos")))))
+          ("u" "Autolith" alltodo ""
+           ((org-agenda-files (list ,my/org-autolith-file))
+            (org-agenda-overriding-header "Autolith")))
           ("n" "Siguientes acciones"
            ((todo "NEXT"
                   ((org-agenda-files (list ,my/org-tasks-file))
@@ -387,6 +394,132 @@ value passed only through `set-mouse-color`."
   (setq agent-shell-pi-acp-command
         '("npx" "--yes" "--package" "pi-acp@0.0.33" "pi-acp"))
   :bind (("C-c A" . agent-shell-pi-start-agent)))
+
+;; The Nix launcher sources script/launcher-cli.sh from the matching Lisp package.
+(let* ((bin (file-truename "~/.local/bin/autolith"))
+       (library (when (file-executable-p bin)
+                  (with-temp-buffer
+                    (insert-file-contents-literally bin)
+                    (when (re-search-forward "^source \"\\(/nix/store/[^/]+\\)/script/launcher-cli.sh\"" nil t)
+                      (expand-file-name "emacs/autolith.el" (match-string 1)))))))
+  (when (and library (file-readable-p library))
+    (autoload 'autolith-agent-shell library "Chat with Autolith using Emacs tools." t)
+    (autoload 'autolith-ide library "Start Autolith with a SLY REPL." t)
+    (with-eval-after-load 'autolith
+      (setq autolith-command (list bin "acp")))
+    (keymap-global-set "C-c U" #'autolith-agent-shell)))
+
+;; HQ's default labeller forwards session text to an external CLI, including
+;; from the sidebar's bulk action.  Block the shared entry point.
+(defun my/agent-shell-hq-label-disabled (&rest _)
+  (user-error "External session labelling is disabled"))
+
+(with-eval-after-load 'agent-shell-hq-label
+  (advice-add 'agent-shell-hq-label :override #'my/agent-shell-hq-label-disabled))
+
+(use-package! agent-shell-hq
+  :bind (("C-c u h" . agent-shell-hq-toggle)
+         ("C-c u p" . agent-shell-hq-peek)))
+
+(defun my/autolith-capture ()
+  "Draft a local Org task, including the selected region if any."
+  (interactive)
+  (make-directory (file-name-directory my/org-autolith-file) t)
+  (org-capture nil "u"))
+
+(defun my/autolith-agenda ()
+  "List open Autolith tasks without mixing in the GTD files."
+  (interactive)
+  (unless (file-exists-p my/org-autolith-file)
+    (user-error "Capture a first task with C-c u c"))
+  (org-agenda nil "u"))
+
+(defvar my/autolith-dictation nil "Current local dictation process.")
+
+(defun my/autolith-insert-transcript (target tick text)
+  "Insert TEXT at TARGET only if the original draft still matches TICK."
+  (unless (and (marker-buffer target)
+               (with-current-buffer (marker-buffer target)
+                 (and (= tick (buffer-chars-modified-tick))
+                      (not buffer-read-only)
+                      (<= (point-min) target (point-max))
+                      (ignore-errors
+                        (atomic-change-group
+                          (if (= (point) target)
+                              (insert text)
+                            (save-excursion (goto-char target) (insert text))))
+                        t))))
+    (let ((draft (generate-new-buffer "*Autolith dictation*")))
+      (with-current-buffer draft (insert text))
+      (display-buffer draft)
+      (message "Original draft unavailable or changed; review %s" (buffer-name draft)))))
+
+(defun my/autolith-dictate (language)
+  "Toggle local dictation in LANGUAGE and insert the result for editing."
+  (cond
+   ((and my/autolith-dictation (process-live-p my/autolith-dictation))
+    (unless (process-get my/autolith-dictation 'stopping)
+      (interrupt-process my/autolith-dictation)
+      (process-put my/autolith-dictation 'stopping t))
+    (message "Transcribing…"))
+   ((or (minibufferp) buffer-read-only)
+    (user-error "Start dictation in an editable buffer"))
+   (t
+    (let* ((target (point-marker))
+           (tick (buffer-chars-modified-tick))
+           (default-directory (expand-file-name "~/"))
+           (program (or (executable-find "autolith-dictate")
+                        (user-error "autolith-dictate not found in PATH")))
+           (errors (get-buffer-create "*Autolith dictation errors*"))
+           (output ""))
+      (with-current-buffer errors (erase-buffer))
+      (setq my/autolith-dictation
+            (make-process
+             :name "autolith-dictate" :command (list program language)
+             :connection-type 'pipe :coding 'utf-8-unix :stderr errors :noquery t
+             :filter (lambda (_ chunk) (setq output (concat output chunk)))
+             :sentinel
+             (lambda (proc _event)
+               (when (memq (process-status proc) '(exit signal))
+                 (when (eq proc my/autolith-dictation)
+                   (setq my/autolith-dictation nil))
+                 (cond
+                  ((not (and (eq (process-status proc) 'exit)
+                             (zerop (process-exit-status proc))))
+                   (message "Dictation failed; see *Autolith dictation errors*"))
+                  ((string-blank-p output) (message "No speech detected"))
+                  (t (my/autolith-insert-transcript target tick (string-trim output))))))))
+      (message "Recording (%s); repeat the shortcut to stop" language)))))
+
+(defun my/autolith-dictate-es () (interactive) (my/autolith-dictate "es"))
+(defun my/autolith-dictate-en () (interactive) (my/autolith-dictate "en"))
+
+(keymap-global-set "C-c u c" #'my/autolith-capture)
+(keymap-global-set "C-c u a" #'my/autolith-agenda)
+(keymap-global-set "C-c u y" #'my/autolith-dictate-es)
+(keymap-global-set "C-c u t" #'my/autolith-dictate-en)
+
+;; Show the existing Doom leader map immediately, without waiting for the
+;; which-key idle timer. C-h still opens Emacs help.
+(map! :leader
+      (:prefix ("o u" . "Autolith")
+       :desc "Chat"       "u" #'autolith-agent-shell
+       :desc "IDE + SLY"  "i" #'autolith-ide
+       :desc "Sesiones"   "h" #'agent-shell-hq-toggle
+       :desc "Vista rápida" "p" #'agent-shell-hq-peek
+       :desc "Capturar"   "c" #'my/autolith-capture
+       :desc "Agenda"     "a" #'my/autolith-agenda
+       :desc "Voz ES"     "y" #'my/autolith-dictate-es
+       :desc "Voz EN"     "t" #'my/autolith-dictate-en))
+
+(defun my/doom-which-key ()
+  "Show the Doom leader and accept the next key as a leader binding."
+  (interactive)
+  (require 'which-key)
+  (set-transient-map doom-leader-map)
+  (which-key-show-keymap 'doom-leader-map t))
+
+(keymap-global-set "<f1>" #'my/doom-which-key)
 
 ;; ---------------------------------------------------------------------------
 ;; Programming / LSP / DAP
