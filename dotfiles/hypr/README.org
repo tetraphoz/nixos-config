@@ -286,6 +286,14 @@ behavior depends on the selected native layout. No native plugins,
 scrolling-specific navigation, or persistent layout preferences are
 added.
 
+Press =Super+Shift+F1= in the default map to open the Rofi which-key
+menu. Release the modifiers, then press a letter at each level or use
+arrows and Return. =Esc= cancels. Choose =a= for applications (=a a=
+for Autolith in Kitty, =a e= for Emacs), =w= for windows, =p= for
+projects, =s= for screenshots and OCR, =m= for music, =c= for desktop
+controls, or =h= for the read-only list below. Plain =F1= goes to the
+focused application.
+
 =Super+F1= (=hypr-keybinds=) searches =hyprctl binds -j=, including
 default, resize, music, and universal bindings. Rows show modifier
 names, keys, dispatchers/arguments, and descriptions when
