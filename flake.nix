@@ -9,6 +9,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    autolith.url = "github:lambda-symbolics/autolith/v0.77.1";
     pi.url = "github:lukasl-dev/pi.nix";
   };
 
@@ -17,12 +18,15 @@
       self,
       nixpkgs,
       home-manager,
+      autolith,
       pi,
       ...
     }:
     let
       system = "x86_64-linux";
       homeModules = [
+        { home.file.".local/bin/autolith".source = "${autolith.packages.${system}.default}/bin/autolith"; }
+        ./home/autolith.nix
         pi.homeModules.default
         ./home/tetra.nix
         ./home/xmonad.nix

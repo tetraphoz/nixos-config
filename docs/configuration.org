@@ -151,6 +151,24 @@ directory to its library search path; this does not enable CUDA
 globally or grant extra privileges. Its settings remain writable and
 are not replaced by Home Manager.
 
+Home Manager links =~/.local/bin/autolith= to the official Autolith
+flake in both outputs. Update its release tag in =flake.nix= and refresh
+its lock entry rather than running =autolith update=. The managed
+=autolith/init.lisp= reads Pi's OpenAI key (=openai-api=) and Codex
+access token (=chatgpt=) from =~/.pi/agent/auth.json= at runtime
+unless Autolith has its own login. Pi handles OAuth refresh; if the
+token expires, use the Codex provider in Pi to renew it.
+
+See [[file:../dotfiles/autolith/README.org][Autolith shortcuts and setup]]. Edit =home/autolith.nix= and
+=dotfiles/autolith/= for the terminal, quota meter, Pywal palette and
+shared offline dictation. The local conversation store and runtime
+preferences are separate from these sources.
+
+In Doom Emacs, use =C-c U= (=M-x autolith-agent-shell=) to start an
+Autolith chat with access to Emacs buffers. Use =M-x autolith-ide= to
+also connect a SLY REPL to the agent's Lisp image. Both commands load
+=emacs/autolith.el= from the installed Autolith package on demand.
+
 Yazi provides the Zsh =y= wrapper to retain the selected directory on
 exit; its existing openers and previews remain unchanged. fzf uses
 =fd= to include dotfiles while respecting ignore files and excluding

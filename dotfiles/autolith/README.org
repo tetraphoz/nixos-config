@@ -1,0 +1,62 @@
+* Autolith on the P52
+
+Edit =home/autolith.nix= and this directory. Both Home Manager outputs
+use the same modules. The Autolith release in =flake.nix= supplies the
+terminal, ACP and Emacs library. Check the internal Lisp hooks against
+the pinned version when upgrading. The quota meter works without
+replaying a private image.
+
+** First use
+
+Apply the Home Manager configuration, then run =doom sync= and reload
+Doom. If migrating from a hand-written =~/.config/autolith/tui.lisp=,
+back it up before standalone activation. Start a fresh login session for
+the environment defaults. Use your own Autolith login or an existing Pi
+login. Pick a model with =Ctrl-Q= and adjust effort with =Ctrl-R=.
+
+The terminal uses public catalog context sizes and disables optional
+telemetry. The provider still receives submitted prompts. Local facts,
+procedures, preferences, conversations and Org tasks are per-machine data.
+
+** Terminal
+
+Press F1 then a group key: =c= conversation, =m= model, =g= Git, =a=
+agenda and memory, =v= voice. Each level lists its keys. For example,
+=F1 g s= shows Git status, =F1 c c= opens the queue, and =F1 v e=
+toggles Spanish voice input. Use Escape to leave the menu.
+Enter =/= on its own to open the searchable menu. Use =!command= to
+request a shell command. Use =/git= and =/diff= for a read-only Git
+summary, =/facts= and =/procedures= for memory, and =/resume= to switch
+conversations. The labels RESPUESTA and ACCIÓN distinguish replies and
+tools. On narrow terminals the tool name takes priority.
+
+| Key                    | Action                                                 |
+|------------------------+--------------------------------------------------------|
+| Enter / Tab            | Steer active work / queue a follow-up when typing text |
+| Ctrl-G                 | Inspect pending messages. Select one, then Retirar.    |
+| Escape                 | Close a picker or interrupt the active turn            |
+| Ctrl-O                 | Inspect usage, context and provider limits             |
+| Ctrl-L                 | Redraw and read the Pywal palette again                |
+| Ctrl-PageUp / PageDown | Jump to the previous / next message                    |
+| Ctrl-Y / Ctrl-T        | Toggle Spanish / English dictation                     |
+
+** Doom Emacs
+
+Press F1 to show Doom's leader map immediately. Choose =o u= for the
+Autolith group, also available with the normal Doom leader. Use =C-h=
+for Emacs help.
+Use =C-c U= for Autolith with Emacs tools, =C-c A= for Pi or
+=M-x autolith-ide= for a Lisp REPL alongside the conversation.
+After =C-c u=, press =h= for Agent Shell HQ, =p= for a graphical peek,
+=c= to capture a task, =a= for the task agenda or =y= / =t= for Spanish
+/ English dictation. Finish Org capture with =C-c C-c= or cancel with
+=C-c C-k=. Tasks live in =~/.local/share/autolith/tasks.org=.
+
+** Local speech
+
+Use U-Phoria input 1. Edit the source name and channel in =voice.lisp=
+for different hardware. Press the voice shortcut again to transcribe.
+The capture stops after two minutes. Nix verifies Whisper Small Q5 at
+build time. FFmpeg filters the temporary WAV before CPU transcription.
+Review the text before submitting. Emacs opens a separate draft if the
+original editor has changed.
