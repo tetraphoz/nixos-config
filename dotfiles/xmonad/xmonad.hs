@@ -180,6 +180,10 @@ myKeys =
     , ("M-S-f", spawn "librewolf")
     , ("M-S-t", spawn "thunar")
 
+      -- Shared desktop leader; Super+C skips straight to its controls.
+    , ("M-x", spawn "desktop-settings --leader")
+    , ("M-c", spawn "desktop-settings --keys")
+
       -- Rofi: apps and command runner; keep X11 window switching available.
     , ("M-<F2>", spawn "orbit")
     , ("M-<F3>", spawn "orbit studio")

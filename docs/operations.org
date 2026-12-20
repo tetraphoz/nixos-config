@@ -43,7 +43,7 @@ XMonad and Hyprland are enabled on this host.
 :CUSTOM_ID: desktop-sessions
 :END:
 XMonad is the default Ly session. Select *Hyprland* in Ly for the
-optional Wayland desktop and the WiVRn/WayVR path. Its user
+primary Wayland desktop and the WiVRn/WayVR path. Its user
 configuration is managed alongside the XMonad config by Home
 Manager. Use =nwg-displays= to arrange physical monitors and select
 modes; it saves settings to =~/.config/hypr/monitors.conf=. The P52's
@@ -145,6 +145,54 @@ and the theoretical time for one block; use =pw-top= for running nodes.
   This retriggers the original audio, not time stretching: match the
   source BPM and use 16 slices per bar for a straight reconstruction.
   The input is untouched.
+
+*** Desktop leader and controls
+Press =Super+X=, release both keys, then follow the on-screen key hints.
+On Hyprland, =wlr-which-key= opens one keyboard-driven overlay above
+Waybar. Backspace goes up a level; Escape or =Ctrl+G= cancels. Open
+=Super+Shift+F1= for the Rofi leader with arrow keys and Return instead.
+XMonad still uses Rofi. Plain Space and F1 stay with the focused app;
+=Super+Space= still controls layout.
+
+| Sequence       | Action                                                      |
+|----------------+-------------------------------------------------------------|
+| Super+X a e    | Applications → Emacs                                        |
+| Super+X a a    | Applications → Autolith                                     |
+| Super+X m m    | Music → play/pause                                          |
+| Super+X x      | Run a command                                               |
+| Super+X c      | Controls (also Super+C)                                     |
+| Super+C n      | Night light: a automatic, o off, w warm, k custom Kelvin    |
+| Super+C p      | Panel brightness: 1–9 for 10–90%, 0 for 100%                |
+| Super+C i / v  | Toggle Caffeine / mute                                      |
+| Super+C d / s  | Display settings / sound settings                           |
+
+On Hyprland use =Super+C= then =h= / =l= for volume, or =p= then
+=h= / =l= for brightness. These actions (↻) leave the overlay open for
+more adjustments. SwayOSD shows changes; menu labels are snapshots
+taken at open. Press =Super+C= then =r= to search settings in Rofi.
+
+The leader also offers windows and screenshots, plus project workspaces
+and live shortcut help on Hyprland. Launch *Desktop Settings* from Rofi
+instead of the shortcut to type a search rather than a key sequence.
+The menu shows the current night-light mode, laptop panel brightness and
+Caffeine state. It also opens sound, Bluetooth, network and display
+settings (=arandr= on XMonad, =nwg-displays= on Hyprland). Caffeine
+blocks automatic locking and suspend, including on lid close.
+
+Under *Night light*, choose a preset, enter a temperature from 2000 to
+6500 K (lower is warmer), or choose *Off* for neutral colors. *Automatic*
+restores Redshift's Monterrey sunrise/sunset on XMonad or Hyprsunset's
+20:30–07:30 local schedule on Hyprland. Overrides last until you choose
+Automatic or log in again. The filter runs as a transient systemd user
+service per display. Log out and back in after first deploying this
+change so the old standalone filter exits before using the menu.
+
+#+begin_src sh
+desktop-settings
+desktop-settings night-light 4200
+desktop-settings night-light off
+desktop-settings night-light auto
+#+end_src
 
 *** Desktop appearance
 Use =Super+Shift+U= in either session to choose a random wallpaper and

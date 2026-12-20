@@ -305,6 +305,9 @@ class Bindings(unittest.TestCase):
         binds = config_binds()
         for mods, key, dispatcher, arg in (
             (("SUPER",), "f1", "exec", "~/.local/bin/hypr-keybinds"),
+            (("SUPER",), "x", "exec", "desktop-settings --leader"),
+            (("SUPER",), "c", "exec", "desktop-settings --keys"),
+            (("SHIFT", "SUPER"), "f1", "exec", "desktop-settings --rofi-leader"),
             (("CTRL", "SUPER"), "space", "exec", "~/.local/bin/hypr-layout"),
             (("SUPER",), "r", "submap", "resize"),
             (("SUPER",), "comma", "movefocus", "l"),

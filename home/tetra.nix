@@ -6,6 +6,24 @@
 }:
 
 let
+  desktopSettings = pkgs.writeShellApplication {
+    name = "desktop-settings";
+    runtimeInputs = with pkgs; [
+      systemd
+      util-linux
+      libnotify
+      rofi
+      redshift
+      hyprsunset
+      brightnessctl
+      caffeine
+    ];
+    runtimeEnv.MANUAL_HYPR_CONFIG = pkgs.writeTextDir "hypr/hyprsunset.conf" ''
+      # No scheduled profiles while a manual temperature is selected.
+    '';
+    text = builtins.readFile ../dotfiles/desktop-settings;
+  };
+
   caffeine = pkgs.writeShellApplication {
     name = "caffeine";
     runtimeInputs = [
@@ -204,6 +222,14 @@ in
         noDisplay = name != "dev.lizardbyte.app.Sunshine";
       })
     // {
+      desktop-settings = {
+        name = "Desktop Settings";
+        comment = "Night light, brightness, Caffeine, displays, sound and connections";
+        exec = lib.getExe desktopSettings;
+        icon = "preferences-system";
+        terminal = false;
+        categories = [ "Settings" ];
+      };
       renoise = {
         name = "Renoise";
         genericName = "Digital Audio Workstation";
@@ -270,6 +296,7 @@ in
 
   home.packages = with pkgs; [
     caffeine
+    desktopSettings
     sunshineStart
 
     # Terminal

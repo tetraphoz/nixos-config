@@ -39,7 +39,7 @@ generated hardware file and the feature modules below.
 |------------------------------+-----------------------------------------------------------------------------------------------------------------------------------|
 | =hardware-configuration.nix= | LUKS, Btrfs/ext4 filesystems, EFI, and swap generated for this machine.                                                           |
 | =desktop.nix=                | X11, XMonad (the default Ly session), Ly login manager, autorandr, Thunar, fonts, OBS, and desktop support.                       |
-| =hyprland.nix=               | Enables the optional Hyprland Wayland session and Xwayland; the user session configuration is managed from Home Manager.          |
+| =hyprland.nix=               | Enables the primary Hyprland Wayland session and Xwayland; the user session configuration is managed from Home Manager.           |
 | =nvidia.nix=                 | Quadro P2000 driver and Intel/NVIDIA PRIME configuration, including reverse PRIME for the HDMI output.                            |
 | =power.nix=                  | Intel microcode, zram, TLP (performance on AC), turbostat diagnostics, Btrfs scrubbing, and Snapper root snapshots. |
 | =development.nix=            | System-wide developer tools, Nix workflow/lint/inspection tools, nh defaults, Hetzner/OpenTofu and SOPS/age tooling, plus direnv. |
@@ -66,6 +66,14 @@ local resources are maintained under =dotfiles/pi/=; Home Manager also
 installs the pinned =pi-intercom= extension, its bundled skill, and
 CLI. Pi sessions use its automatically managed local broker for 1:1
 coordination.
+
+The shared =dotfiles/desktop-settings= helper opens the command leader
+(=Super+X=) or its controls (=Super+C=). Hyprland uses =wlr-which-key=:
+Home Manager installs =dotfiles/hypr/which-key.json= as its YAML config.
+The helper adds Pywal colors and current status to a temporary copy
+under =$XDG_RUNTIME_DIR=. Rofi provides the XMonad leader, the Hyprland
+fallback and searchable settings. Both desktops use the helper to
+start their night-light schedules.
 
 Both desktops use IBM Plex, Numix Circle icons and an apricot focus
 color drawn from Ly's warm palette. Pywal still colors the terminal,

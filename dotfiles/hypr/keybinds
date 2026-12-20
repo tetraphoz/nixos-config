@@ -3,86 +3,9 @@ set -euo pipefail
 
 fail() { printf 'hypr-keybinds: %s\n' "$*" >&2; exit 1; }
 
-# A custom Rofi key returns 10 + its zero-based row. Return and clicks
-# report the original row index instead. Never execute text from the menu.
-choose() {
-  local prefix=$1 row index status=0
-  shift
-  local -a options=("$@") keys=()
-  for index in "${!options[@]}"; do
-    row=${options[index]}
-    keys+=("-kb-custom-$((index + 1))" "${row:0:1}")
-  done
-  index=$(printf '%s\n' "${options[@]}" | rofi -dmenu -no-custom -format i \
-    -no-sidebar-mode -no-show-icons -p "$prefix" -mesg 'Tecla o ↵  ·  Esc cancelar' \
-    "${keys[@]}") || status=$?
-  case $status in
-    0) [[ $index =~ ^[0-9]$ ]] || exit 0 ;;
-    1) exit 0 ;;
-    *) index=$((status - 10)) ;;
-  esac
-  (( index >= 0 && index < ${#options[@]} )) || fail "Rofi exited with status $status"
-  choice=${options[index]:0:1}
-}
-
-leader() {
-  local choice
-  choose Hyprland 'a   + Aplicaciones' 'w   + Ventanas' 'p   + Proyectos' \
-    's   + Capturas' 'm   + Música' 'c   + Controles' 'h   Todos los atajos'
-  case $choice in
-    a) choose 'Aplicaciones' 'd   Lanzador' 'b   LibreWolf' 'f   Archivos' \
-         't   Terminal' 'e   Emacs' 'a   Autolith'
-       case $choice in
-         a) command -v autolith >/dev/null || fail 'Autolith not installed.'
-            exec kitty -o remember_window_size=no autolith ;;
-         e) exec emacsclient -ca '' ;;
-         t) exec kitty -o remember_window_size=no ;;
-         d) exec rofi -show drun ;;
-         b) exec librewolf ;;
-         f) exec thunar ;;
-       esac ;;
-    w) choose 'Ventanas' 'w   Buscar ventana' 'b   Traer aquí' 'l   Diseño' 'f   Pantalla completa'
-       case $choice in
-         w) exec "$HOME/.local/bin/hypr-window-picker" ;;
-         b) exec "$HOME/.local/bin/hypr-window-picker" bring ;;
-         l) exec "$HOME/.local/bin/hypr-layout" ;;
-         f) exec hyprctl dispatch fullscreen ;;
-       esac ;;
-    p) choose 'Proyectos' 'p   Ir a proyecto' 'm   Mover ventana a proyecto'
-       case $choice in
-         p) exec "$HOME/.local/bin/hypr-workspace" pick ;;
-         m) exec "$HOME/.local/bin/hypr-workspace" move ;;
-       esac ;;
-    s) choose 'Capturas' 's   Guardar captura' 'o   Extraer texto (OCR)' 'c   Copiar color'
-       case $choice in
-         s) exec "$HOME/.local/bin/hypr-screenshot" save ;;
-         o) exec "$HOME/.local/bin/hypr-screenshot" ocr ;;
-         c) exec hyprpicker -a ;;
-       esac ;;
-    m) choose 'Música' 'm   Reproducir / pausar' 'p   Anterior' 'n   Siguiente' 'y   ncmpcpp'
-       case $choice in
-         m) exec mpc toggle ;;
-         p) exec mpc prev ;;
-         n) exec mpc next ;;
-         y) exec pypr toggle ncmpcpp ;;
-       esac ;;
-    c) choose 'Controles' 'v   Silenciar / activar sonido' 'i   Inhibir reposo' \
-         'b   Mostrar / ocultar Waybar' 'd   Pantallas'
-       case $choice in
-         v) exec swayosd-client --output-volume mute-toggle ;;
-         i) exec caffeine toggle ;;
-         b) exec pkill -SIGUSR1 waybar ;;
-         d) exec nwg-displays ;;
-       esac ;;
-    h) exec "$0" ;;
-  esac
-}
-
 [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} ]] || fail 'Run this inside Hyprland.'
 if [[ $# -eq 1 && $1 == --leader ]]; then
-  command -v rofi >/dev/null || fail 'Required tool not found: rofi'
-  leader
-  exit 0
+  exec desktop-settings --leader
 fi
 [[ $# -eq 0 ]] || fail 'Usage: hypr-keybinds [--leader]'
 for tool in hyprctl jq wofi; do

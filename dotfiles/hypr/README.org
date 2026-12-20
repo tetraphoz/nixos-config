@@ -2,7 +2,7 @@
 :PROPERTIES:
 :CUSTOM_ID: hyprland-session
 :END:
-This is the optional Wayland session for the P52. XMonad/Xmobar
+This is the primary Wayland desktop for the P52. XMonad/Xmobar
 remains the Ly default; the shared Home Manager profile installs both
 environments. The Hyprland setup is focused on the same
 keyboard-driven workflow, with native Wayland support for
@@ -28,6 +28,7 @@ configuration used by XMonad unchanged.
 | =screenshot=            | Region screenshots and OCR-to-clipboard.                                                                                    |
 | =workspace=             | Search, create, and move to project-named workspaces with Wofi.                                                             |
 | =layout=                | Pick a runtime native layout for the captured regular workspace only.                                                       |
+| =which-key.json=        | Native leader groups, commands and theme for wlr-which-key.                                                                |
 | =keybinds=              | Read-only Wofi search of Hyprland's live bindings, including all submaps.                                                   |
 | =tests/test_desktop.py= | Mocked helper regressions and config binding-collision checks.                                                              |
 | =virtual-output=        | Lists, creates, configures, and removes runtime headless outputs for XR screens (hyprlang and Lua safe mode).               |
@@ -216,6 +217,8 @@ most-used bindings; the config is authoritative.
 | Super+Space                               | Toggle the focused window's Dwindle split orientation (preserved on resize)       |
 | Super+Ctrl+Space                          | Pick Dwindle, Master, or Scrolling for this workspace (runtime only)              |
 | Super+F1                                  | Search all current keybindings; help only, never runs a selection                 |
+| Super+X                                   | Desktop leader: show groups, then press a letter for the next action              |
+| Super+C                                   | Controls (same as Super+X c); n for night light, p for panel brightness          |
 | Super+Ctrl+G / Super+Alt+G                | Toggle a native tab group / toggle the focused group's lock                       |
 | Super+Ctrl+[ / Super+Ctrl+]               | Previous / next tab in the focused group                                          |
 | Super+Ctrl+comma/period                   | Move the active window into an existing group to its left/right                   |
@@ -286,13 +289,20 @@ behavior depends on the selected native layout. No native plugins,
 scrolling-specific navigation, or persistent layout preferences are
 added.
 
-Press =Super+Shift+F1= in the default map to open the Rofi which-key
-menu. Release the modifiers, then press a letter at each level or use
-arrows and Return. =Esc= cancels. Choose =a= for applications (=a a=
+Press =Super+X= in the default map to open the =wlr-which-key= overlay.
+Release Super, then press the displayed keys. Backspace goes up one
+level; Escape or =Ctrl+G= cancels. =Super+Shift+F1= forces the Rofi
+fallback (arrows and Return also work there).
+Choose =a= for applications (=a a=
 for Autolith in Kitty, =a e= for Emacs), =w= for windows, =p= for
 projects, =s= for screenshots and OCR, =m= for music, =c= for desktop
-controls, or =h= for the read-only list below. Plain =F1= goes to the
-focused application.
+controls, =x= to run a command, or =h= for the read-only list below.
+=Super+C= opens controls directly: =n w= applies 4800 K, =n a= restores
+the schedule and =n o= turns the filter off. Use =h= / =l= for volume
+or =p h= / =p l= for brightness. Actions marked ↻ keep the overlay
+open; SwayOSD gives feedback. The palette and status labels refresh
+when you reopen the overlay. Press =r= in controls for searchable Rofi
+settings. Plain =F1= goes to the focused application.
 
 =Super+F1= (=hypr-keybinds=) searches =hyprctl binds -j=, including
 default, resize, music, and universal bindings. Rows show modifier

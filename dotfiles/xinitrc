@@ -51,7 +51,7 @@ fi
 
 xsettingsd &
 picom &
-redshift -l 25.686613:-100.316116 &
+desktop-settings night-light auto &
 
 [[ -f ~/.Xresources ]] && xrdb -merge ~/.Xresources
 

@@ -16,6 +16,7 @@ in
     waybarWeather
     waybar
     wofi
+    wlr-which-key
     nwg-displays
     wl-clipboard
     grim
@@ -68,6 +69,8 @@ in
   xdg.configFile."pypr/config.toml".source = ../dotfiles/hypr/pyprland.toml;
   xdg.configFile."hypr/hyprsunset.conf".source = ../dotfiles/hypr/hyprsunset.conf;
   xdg.configFile."wofi".source = ../dotfiles/wofi;
+  # JSON is valid YAML and lets the launcher add session status with jq.
+  xdg.configFile."wlr-which-key/config.yaml".source = ../dotfiles/hypr/which-key.json;
   xdg.configFile."hypr/hyprpaper.conf".text = ''
     # The wallpaper helper uses hyprctl to change outputs through Hyprpaper's IPC socket.
     ipc = on

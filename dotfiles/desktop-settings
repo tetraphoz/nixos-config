@@ -1,0 +1,254 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+fail() {
+  printf 'desktop-settings: %s\n' "$*" >&2
+  notify-send -u critical 'Desktop settings' "$*" || true
+  exit 1
+}
+
+# Don't treat Hyprland's Xwayland display as an XMonad session.
+if [[ -n ${HYPRLAND_INSTANCE_SIGNATURE:-} && -n ${WAYLAND_DISPLAY:-} ]]; then
+  backend=hyprsunset
+  display=$WAYLAND_DISPLAY
+  monitors=nwg-displays
+  schedule='20:30–07:30'
+elif [[ ${XDG_SESSION_TYPE:-x11} == x11 && -n ${DISPLAY:-} && -z ${WAYLAND_DISPLAY:-} ]]; then
+  backend=redshift
+  display=$DISPLAY
+  monitors=arandr
+  schedule='Monterrey sunset to sunrise'
+else
+  fail 'Open settings in XMonad or Hyprland.'
+fi
+unit=$(systemd-escape --template=night-light@.service "$backend:$display")
+
+# One transient unit owns the ramps on this display. Wait for the old process
+# to restore them before starting another; never signal by process name.
+night_light() {
+  local mode=$1 label program
+  local -a env=() args=()
+  case $mode in
+    auto) label=Automatic ;;
+    off) label=Off ;;
+    *)
+      if [[ ! $mode =~ ^[0-9]{4}$ ]] || (( 10#$mode < 2000 || 10#$mode > 6500 )); then
+        fail 'Enter a temperature from 2000 to 6500 K.'
+      fi
+      label="$mode K" ;;
+  esac
+
+  program=$(command -v "$backend") || fail "Cannot find $backend."
+  if [[ $backend == redshift ]]; then
+    env+=(--setenv=DISPLAY)
+    if [[ -n ${XAUTHORITY:-} ]]; then env+=(--setenv=XAUTHORITY); fi
+    args=(-l 25.686613:-100.316116 -r)
+    if [[ $mode != auto ]]; then
+      [[ $mode != off ]] || mode=6500
+      args+=(-t "$mode:$mode")
+    fi
+  else
+    env+=(--setenv=WAYLAND_DISPLAY --setenv=HYPRLAND_INSTANCE_SIGNATURE)
+    # Hyprsunset otherwise reapplies its profiles at the next transition,
+    # even when started with --temperature or --identity.
+    if [[ $mode != auto ]]; then
+      env+=("--setenv=XDG_CONFIG_HOME=${MANUAL_HYPR_CONFIG:?}")
+      if [[ $mode == off ]]; then args=(--identity); else args=(--temperature "$mode"); fi
+    fi
+  fi
+
+  exec 9>"${XDG_RUNTIME_DIR:?}/$unit.lock"
+  flock 9
+  if systemctl --user is-active --quiet "$unit"; then
+    systemctl --user stop "$unit" || fail "Cannot stop $backend."
+  fi
+  systemd-run --user --collect --quiet --service-type=exec --unit="$unit" \
+    --property=PartOf=graphical-session.target --description="$label" \
+    "${env[@]}" "$program" "${args[@]}" || fail "Cannot start $backend."
+}
+
+custom_temperature() {
+  local kelvin
+  kelvin=$(rofi -dmenu -no-sidebar-mode -no-show-icons -p Kelvin \
+    -mesg 'Enter a number from 2000 to 6500 · Lower is warmer' </dev/null) || exit 0
+  [[ $kelvin =~ ^[0-9]{4}$ ]] || fail 'Enter a four-digit temperature.'
+  night_light "$kelvin"
+}
+
+# Both desktops start in automatic mode, independent of the previous login.
+if [[ $# == 2 && $1 == night-light ]]; then
+  if [[ $2 == custom ]]; then custom_temperature; else night_light "$2"; fi
+  exit 0
+fi
+[[ $# -le 1 ]] || fail 'Too many arguments.'
+
+# Keyboard shortcuts use which-key; the Apps entry keeps normal type-to-filter.
+# A Rofi custom key returns 10 + its row; clicks/Return return the original
+# index on stdout. Dispatch only rows we supplied, never typed command text.
+choose() {
+  local prompt=$1 index status=0 hint='Type to filter  ·  Enter to select  ·  Esc to cancel'
+  shift
+  local -a options=("$@") rows=("$@") keys=()
+  if [[ $key_mode == yes ]]; then
+    hint="$trail   ·   Press a key or use arrows and Enter   ·   Esc cancels"
+    keys+=(-theme-str 'entry { placeholder: "Press a key…"; }')
+    for index in "${!rows[@]}"; do
+      keys+=("-kb-custom-$((index + 1))" "${rows[index]:0:1}")
+    done
+  else
+    rows=("${rows[@]#???}")
+  fi
+  index=$(printf '%s\n' "${rows[@]}" | rofi -dmenu -i -no-sort -no-custom -format i \
+    -theme-str 'listview { lines: 10; }' \
+    -no-sidebar-mode -no-show-icons -p "$prompt" -mesg "$hint" "${keys[@]}") || status=$?
+  case $status in
+    0) [[ $index =~ ^[0-9]$ ]] || exit 0 ;;
+    1) exit 0 ;;
+    *) [[ $key_mode == yes ]] || exit 0
+       index=$((status - 10)) ;;
+  esac
+  (( index >= 0 && index < ${#rows[@]} )) || fail "Unexpected Rofi result: $status"
+  choice=${options[index]:0:1}
+  selection=${options[index]:3}
+  if [[ $key_mode == yes ]]; then trail+=" → $choice"; fi
+}
+
+leader() {
+  local -a groups=('a   + Aplicaciones' 'c   + Controles     ·   Super+C' 'm   + Música')
+  if [[ $backend == hyprsunset ]]; then
+    groups+=('w   + Ventanas' 'p   + Proyectos' 's   + Capturas' 'h   Todos los atajos')
+  else
+    groups+=('w   Buscar ventana' 's   Captura de pantalla')
+  fi
+  choose Desktop "${groups[@]}" 'x   Ejecutar comando'
+  case $choice in
+    a) choose 'Aplicaciones' 'd   Lanzador' 'b   LibreWolf' 'f   Archivos' \
+         't   Terminal' 'e   Emacs' 'a   Autolith'
+       case $choice in
+         a) command -v autolith >/dev/null || fail 'Autolith not installed.'
+            exec kitty -o remember_window_size=no autolith ;;
+         e) exec emacsclient -ca '' ;;
+         t) exec kitty -o remember_window_size=no ;;
+         d) exec rofi -show drun ;;
+         b) exec librewolf ;;
+         f) exec thunar ;;
+       esac ;;
+    w) if [[ $backend == redshift ]]; then exec rofi -modi drun,run,window -show window; fi
+       choose 'Ventanas' 'w   Buscar ventana' 'b   Traer aquí' 'l   Diseño' 'f   Pantalla completa'
+       case $choice in
+         w) exec "$HOME/.local/bin/hypr-window-picker" ;;
+         b) exec "$HOME/.local/bin/hypr-window-picker" bring ;;
+         l) exec "$HOME/.local/bin/hypr-layout" ;;
+         f) exec hyprctl dispatch fullscreen ;;
+       esac ;;
+    p) choose 'Proyectos' 'p   Ir a proyecto' 'm   Mover ventana a proyecto'
+       case $choice in
+         p) exec "$HOME/.local/bin/hypr-workspace" pick ;;
+         m) exec "$HOME/.local/bin/hypr-workspace" move ;;
+       esac ;;
+    s) if [[ $backend == redshift ]]; then exec flameshot gui; fi
+       choose 'Capturas' 's   Guardar captura' 'o   Extraer texto (OCR)' 'c   Copiar color'
+       case $choice in
+         s) exec "$HOME/.local/bin/hypr-screenshot" save ;;
+         o) exec "$HOME/.local/bin/hypr-screenshot" ocr ;;
+         c) exec hyprpicker -a ;;
+       esac ;;
+    m) choose 'Música' 'm   Reproducir / pausar' 'p   Anterior' 'n   Siguiente' 'y   ncmpcpp'
+       case $choice in
+         m) exec mpc toggle ;;
+         p) exec mpc prev ;;
+         n) exec mpc next ;;
+         y) if [[ $backend == redshift ]]; then exec kitty ncmpcpp; fi
+            exec pypr toggle ncmpcpp ;;
+       esac ;;
+    h) exec "$HOME/.local/bin/hypr-keybinds" ;;
+    x) exec rofi -show run ;;
+    c) return ;; # Continue into the same controls as Super+C.
+  esac
+}
+
+read_status() {
+  current='Not running'
+  if systemctl --user is-active --quiet "$unit"; then
+    current=$(systemctl --user show -p Description --value "$unit") || current=Unknown
+  fi
+  IFS=, read -r _ _ _ brightness _ < <(brightnessctl -c backlight -m info 2>/dev/null) || brightness=Unavailable
+  awake=$(caffeine status) || awake=Unavailable
+}
+
+# Snapshot the palette and controls when opening the layer. Only the
+# declarative menu provides commands; runtime values are labels or colors.
+native_menu() (
+  local config=${XDG_CONFIG_HOME:-$HOME/.config}/wlr-which-key/config.yaml
+  local wal=${XDG_CACHE_HOME:-$HOME/.cache}/wal/colors.json palette='{}' overlay
+  local -a initial=()
+  [[ -r $config && -n ${XDG_RUNTIME_DIR:-} ]] || return 1
+  command -v wlr-which-key >/dev/null || return 1
+  if [[ $1 == --keys ]]; then initial=(--initial-keys c); fi
+
+  read_status
+  if [[ -r $wal ]]; then
+    palette=$(jq -ce '.special | {background, foreground}
+      | select(all(.[]; type == "string" and test("^#[[:xdigit:]]{6}$")))
+      | {background: (.background + "f5"), color: .foreground}' "$wal" 2>/dev/null) || palette='{}'
+  fi
+  overlay=$(mktemp "$XDG_RUNTIME_DIR/desktop-keys.XXXXXXXX.yaml") || return 1
+  trap 'rm -f -- "$overlay"' EXIT
+  jq -e --argjson palette "$palette" --arg n "$current" --arg p "$brightness" --arg i "$awake" '
+    . + $palette
+    | (.menu[] | select(.key == "c").submenu[]) |=
+        ( {n: $n, p: $p, i: $i}[.key] as $status
+          | if $status then .desc += (" · " + $status) else . end )
+  ' "$config" >"$overlay" || return 1
+  wlr-which-key "$overlay" "${initial[@]}"
+)
+
+key_mode=yes
+case ${1:-} in
+  --leader|--keys)
+    if [[ $backend == hyprsunset ]] && native_menu "$1"; then exit 0; fi
+    if [[ $1 == --leader ]]; then trail=Super+X; leader; else trail=Super+C; fi ;;
+  --rofi-leader) trail=Super+X; leader ;;
+  '') key_mode=no ;;
+  *) fail 'Usage: desktop-settings [--leader|--keys|--rofi-leader|night-light auto|off|custom|KELVIN]' ;;
+esac
+
+read_status
+controls=(
+  "n  Night light   ·   $backend   ·   $current"
+  "p  Panel brightness   ·   $brightness"
+  "i  Caffeine   ·   $awake   ·   Toggle keep awake"
+  'd  Displays   ·   Resolution and arrangement'
+  's  Sound   ·   Volume, inputs and outputs'
+  'v  Volume   ·   Toggle mute'
+  't  Bluetooth   ·   Devices'
+  'w  Network   ·   Connections'
+)
+if [[ $backend == hyprsunset ]]; then controls+=('b  Bar   ·   Toggle Waybar'); fi
+choose Settings "${controls[@]}"
+
+case $choice in
+  n)
+    choose "Night light · $current" \
+      "a  Automatic   ·   $schedule" 'o  Off   ·   Neutral colors' \
+      's  5500 K   ·   Soft' 'w  4800 K   ·   Warm' 'e  4000 K   ·   Evening' \
+      'x  3000 K   ·   Extra warm' 'k  Custom temperature…'
+    case $choice in
+      a) night_light auto ;;
+      o) night_light off ;;
+      k) custom_temperature ;;
+      *) night_light "${selection%% *}" ;;
+    esac ;;
+  p)
+    choose "Brightness · $brightness" '1  10%' '2  20%' '3  30%' '4  40%' '5  50%' \
+      '6  60%' '7  70%' '8  80%' '9  90%' '0  100%'
+    brightnessctl -c backlight set "$selection" || fail 'Cannot set panel brightness.' ;;
+  i) caffeine toggle ;;
+  d) "$monitors" || fail "Cannot open $monitors." ;;
+  s) pavucontrol || fail 'Cannot open volume control.' ;;
+  v) if [[ $backend == hyprsunset ]]; then exec swayosd-client --output-volume mute-toggle; fi
+     exec wpctl set-mute @DEFAULT_SINK@ toggle ;;
+  t) blueman-manager || fail 'Cannot open Bluetooth settings.' ;;
+  w) nm-connection-editor || fail 'Cannot open network settings.' ;;
+  b) exec pkill -SIGUSR1 waybar ;;
+esac

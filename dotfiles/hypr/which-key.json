@@ -1,0 +1,82 @@
+{
+  "anchor": "bottom",
+  "margin_bottom": 18,
+  "rows_per_column": 4,
+  "column_padding": 32,
+  "padding": 18,
+  "corner_r": 14,
+  "border_width": 2,
+  "font": "IBM Plex Sans Medium 13",
+  "background": "#1b131ef5",
+  "color": "#ffe7ce",
+  "border": "#ffad76",
+  "separator": "  →  ",
+  "menu": [
+    {"key": "a", "desc": "+ Aplicaciones", "submenu": [
+      {"key": "d", "desc": "Lanzador", "cmd": "rofi -show drun"},
+      {"key": "b", "desc": "LibreWolf", "cmd": "librewolf"},
+      {"key": "f", "desc": "Archivos", "cmd": "thunar"},
+      {"key": "t", "desc": "Terminal", "cmd": "kitty -o remember_window_size=no"},
+      {"key": "e", "desc": "Emacs", "cmd": "emacsclient -ca ''"},
+      {"key": "a", "desc": "Autolith", "cmd": "kitty -o remember_window_size=no autolith"}
+    ]},
+    {"key": "c", "desc": "+ Controles  ·  Super+C", "submenu": [
+      {"key": "n", "desc": "+ Luz nocturna", "submenu": [
+        {"key": "a", "desc": "Automática  ·  20:30–07:30", "cmd": "desktop-settings night-light auto"},
+        {"key": "o", "desc": "Desactivar", "cmd": "desktop-settings night-light off"},
+        {"key": "k", "desc": "Kelvin…", "cmd": "desktop-settings night-light custom"},
+        {"key": "s", "desc": "Suave  ·  5500 K", "cmd": "desktop-settings night-light 5500"},
+        {"key": "w", "desc": "Cálida  ·  4800 K", "cmd": "desktop-settings night-light 4800"},
+        {"key": "e", "desc": "Tarde  ·  4000 K", "cmd": "desktop-settings night-light 4000"},
+        {"key": "x", "desc": "Noche  ·  3000 K", "cmd": "desktop-settings night-light 3000"}
+      ]},
+      {"key": "p", "desc": "+ Brillo", "submenu": [
+        {"key": "1", "desc": "10%", "cmd": "brightnessctl -c backlight set 10%"},
+        {"key": "2", "desc": "20%", "cmd": "brightnessctl -c backlight set 20%"},
+        {"key": "3", "desc": "30%", "cmd": "brightnessctl -c backlight set 30%"},
+        {"key": "4", "desc": "40%", "cmd": "brightnessctl -c backlight set 40%"},
+        {"key": "5", "desc": "50%", "cmd": "brightnessctl -c backlight set 50%"},
+        {"key": "6", "desc": "60%", "cmd": "brightnessctl -c backlight set 60%"},
+        {"key": "7", "desc": "70%", "cmd": "brightnessctl -c backlight set 70%"},
+        {"key": "8", "desc": "80%", "cmd": "brightnessctl -c backlight set 80%"},
+        {"key": "9", "desc": "90%", "cmd": "brightnessctl -c backlight set 90%"},
+        {"key": "0", "desc": "100%", "cmd": "brightnessctl -c backlight set 100%"},
+        {"key": "h", "desc": "−5%  ↻", "cmd": "swayosd-client --brightness -5", "keep_open": true},
+        {"key": "l", "desc": "+5%  ↻", "cmd": "swayosd-client --brightness +5", "keep_open": true}
+      ]},
+      {"key": "i", "desc": "Caffeine", "cmd": "caffeine toggle"},
+      {"key": "d", "desc": "Pantallas", "cmd": "nwg-displays"},
+      {"key": "s", "desc": "Sonido", "cmd": "pavucontrol"},
+      {"key": "v", "desc": "Silenciar", "cmd": "swayosd-client --output-volume mute-toggle"},
+      {"key": "h", "desc": "Volumen −5%  ↻", "cmd": "swayosd-client --output-volume -5", "keep_open": true},
+      {"key": "l", "desc": "Volumen +5%  ↻", "cmd": "swayosd-client --output-volume +5", "keep_open": true},
+      {"key": "t", "desc": "Bluetooth", "cmd": "blueman-manager"},
+      {"key": "w", "desc": "Red", "cmd": "nm-connection-editor"},
+      {"key": "b", "desc": "Waybar", "cmd": "pkill -SIGUSR1 waybar"},
+      {"key": "r", "desc": "Buscar ajustes", "cmd": "desktop-settings"}
+    ]},
+    {"key": "m", "desc": "+ Música", "submenu": [
+      {"key": "m", "desc": "Reproducir / pausar", "cmd": "mpc toggle"},
+      {"key": "p", "desc": "Anterior", "cmd": "mpc prev"},
+      {"key": "n", "desc": "Siguiente", "cmd": "mpc next"},
+      {"key": "y", "desc": "ncmpcpp", "cmd": "pypr toggle ncmpcpp"}
+    ]},
+    {"key": "w", "desc": "+ Ventanas", "submenu": [
+      {"key": "w", "desc": "Buscar ventana", "cmd": "~/.local/bin/hypr-window-picker"},
+      {"key": "b", "desc": "Traer aquí", "cmd": "~/.local/bin/hypr-window-picker bring"},
+      {"key": "l", "desc": "Diseño", "cmd": "~/.local/bin/hypr-layout"},
+      {"key": "f", "desc": "Pantalla completa", "cmd": "hyprctl dispatch fullscreen"}
+    ]},
+    {"key": "p", "desc": "+ Proyectos", "submenu": [
+      {"key": "p", "desc": "Ir a proyecto", "cmd": "~/.local/bin/hypr-workspace pick"},
+      {"key": "m", "desc": "Mover ventana al proyecto", "cmd": "~/.local/bin/hypr-workspace move"}
+    ]},
+    {"key": "s", "desc": "+ Capturas", "submenu": [
+      {"key": "s", "desc": "Guardar captura", "cmd": "~/.local/bin/hypr-screenshot save"},
+      {"key": "o", "desc": "Extraer texto (OCR)", "cmd": "~/.local/bin/hypr-screenshot ocr"},
+      {"key": "c", "desc": "Copiar color", "cmd": "hyprpicker -a"}
+    ]},
+    {"key": "h", "desc": "Todos los atajos", "cmd": "~/.local/bin/hypr-keybinds"},
+    {"key": "x", "desc": "Ejecutar comando", "cmd": "rofi -show run"}
+  ]
+}

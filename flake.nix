@@ -237,6 +237,11 @@
               shellcheck ${./dotfiles/hypr/layout} ${./dotfiles/hypr/keybinds}
               bash -n ${./dotfiles/hypr/layout}
               bash -n ${./dotfiles/hypr/keybinds}
+              shellcheck ${./dotfiles/desktop-settings}
+              cp ${./dotfiles/hypr/which-key.json} menu.yaml
+              # Traverse submenus and quit before connecting to a compositor.
+              ${pkgs.wlr-which-key}/bin/wlr-which-key "$PWD/menu.yaml" --initial-keys 'c n BackSpace p Escape'
+              python3 ${./tests/test_desktop_settings.py} ${./dotfiles/desktop-settings} "$PWD/menu.yaml"
               python3 ${./dotfiles/hypr}/tests/test_desktop.py
               touch "$out"
             '';
